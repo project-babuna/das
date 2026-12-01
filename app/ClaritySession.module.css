@@ -12,6 +12,8 @@
 @keyframes reading { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 .page :global(.section) { padding-block: var(--page-space); }
+.page .bookingSection { padding-top: 0; }
+.page .bookingInvite { margin-top: 0; }
 .page :global(.section-heading) { margin-bottom: 34px; }
 .page :global(.section h2) { font-weight: 500; }
 .page :global(a:focus-visible), .page summary:focus-visible, .header a:focus-visible { outline: 2px solid #b58a28; outline-offset: 5px; border-radius: 5px; }

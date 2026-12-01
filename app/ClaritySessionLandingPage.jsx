@@ -27,7 +27,8 @@ const homeFaqItems = [
   { question: "What is the refund policy?", answer: "Refunds may not be available for missed sessions or late cancellations. If DreamAndScale cancels or reschedules a session, a refund or alternate session may be offered. Please review the Refund Policy before booking." },
 ];
 
-export default function ClaritySessionLandingPage() {
+export default function ClaritySessionLandingPage({ sessionContent, layout = "classic" }) {
+  const isFoundationLayout = layout === "foundations";
   const mainRef = useRef(null);
 
   useEffect(() => {
@@ -109,127 +110,155 @@ export default function ClaritySessionLandingPage() {
               </div>
             </div>
 
-            <div className={readingStyles.pitchInvite} id="clarity" data-clarity-reveal>
-              <div>
-                <span className={readingStyles.inviteLabel}>Your first step with DreamAndScale</span>
-                <h3>Before you build a business,<br />build some clarity.</h3>
-                <p>You don’t need to commit to a business today. Start with three hours of learning for just ₹199.</p>
-                <ul className={readingStyles.inviteBenefits}>
-                  <li>Understand how ideas, customers, and money connect.</li>
-                  <li>Learn what to check before you invest more.</li>
-                  <li>See what your next step could be.</li>
-                </ul>
-              </div>
-              <div className={readingStyles.inviteAction}>
-                <div className={readingStyles.sessionPrice}><strong>₹199</strong><span>3-hour live introduction<br />Online · Hinglish</span></div>
-                <span className={readingStyles.nextSession}>Next session: <ClaritySessionDate /></span>
-                <a className="btn btn-primary" href="/register?program=clarity_session"
-                  data-meta-event="InitiateCheckout" data-meta-content-name="Clarity Session"
-                  data-meta-content-category="Program Offer" data-meta-value="199" data-meta-currency="INR">
-                  Start with the ₹199 Session <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                </a>
-                <span className={readingStyles.inviteNudge}>A small first step toward a bigger ambition.</span>
-                <span>No business idea or prior experience needed.</span>
-                <a className={readingStyles.sessionDetails} href="#session-details">See what the session covers</a>
-              </div>
-            </div>
+            {!isFoundationLayout && <ClarityInvitation />}
           </div>
         </section>
 
-        <ClarityPlatforms />
+        {isFoundationLayout ? <AudienceSection dark /> : <ClarityPlatforms />}
 
-        <ClarityAgenda />
+        {sessionContent ?? <ClarityAgenda />}
 
         <ClarityLiveClass />
 
-        <section className="section start-section" id="programs">
-          <div className="container">
-            <div className="section-heading progression-heading">
-              <p className="eyebrow dark">Continue your learning</p>
-              <h2>Go Deeper When You&apos;re Ready</h2>
-              <p>Choose the self-paced program, or add mentor support while applying it to your own decisions.</p>
-            </div>
-
-            <div className={`entry-grid journey-grid ${cardStyles.cards}`}>
-              <article className="entry-card journey-card journey-card-core" id="program">
-                <span className="journey-badge">Learn · Self-paced</span>
-                <div className="journey-card-head">
-                  <div>
-                    <h3>Full Program</h3>
-                    <p>Learn the complete framework on your schedule.</p>
-                  </div>
-                </div>
-                <p className="journey-price"><strong>₹9,999</strong></p>
-                <p className="journey-meta">Self-paced</p>
-                <p className="journey-purpose">
-                  Study opportunities, customers, business design, finance, structure, and growth.
-                </p>
-                <a
-                  className="journey-cta"
-                  href="/full-program"
-                  data-meta-event="ViewContent"
-                  data-meta-content-name="DreamAndScale Full Program"
-                  data-meta-content-category="Program Offer"
-                >
-                  Explore the Full Program
-                </a>
-              </article>
-
-              <article className="entry-card journey-card journey-card-premium">
-                <span className="journey-badge">Apply · Mentor support</span>
-                <div className="journey-card-head">
-                  <div>
-                    <h3>Mentorship</h3>
-                    <p>Work through your own decisions with support.</p>
-                  </div>
-                </div>
-                <p className="journey-price"><strong>₹49,999</strong></p>
-                <p className="journey-meta">Self-paced + Live Mentor Support</p>
-                <p className="journey-purpose">
-                  Includes the Full Program, plus live mentor guidance as you apply what you learn.
-                </p>
-                <a
-                  className="journey-cta"
-                  href="/learn-with-mentorship"
-                  data-meta-event="ViewContent"
-                  data-meta-content-name="DreamAndScale Mentorship"
-                  data-meta-content-category="Mentorship Offer"
-                >
-                  Explore Mentorship
-                </a>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <AudienceSection dark />
-
-        <TestimonialsSection />
-
-        <BusinessAssessmentTool />
-
-        <section className="section faq-section faq-showcase" id="faq">
-          <div className="container faq-layout faq-showcase-card">
-            <div className="section-kicker faq-showcase-heading">
-              <h2>A few things<br />to know.</h2>
-              <p>Understand the Clarity Session before choosing your next step.</p>
-              <a href="/contact">Have another question? Get in touch <span aria-hidden="true">→</span></a>
-            </div>
-            <div className="faq-list">
-              {homeFaqItems.map((item) => (
-                <details className="faq-item" key={item.question}>
-                  <summary>
-                    <span>{item.question}</span>
-                  </summary>
-                  <p>{item.answer}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
+        {isFoundationLayout ? (
+          <>
+            <TestimonialsSection />
+            <ClarityFaq />
+            <section className={`section ${pageStyles.bookingSection}`} aria-labelledby="clarity-invitation-heading">
+              <div className="container"><ClarityInvitation standalone /></div>
+            </section>
+            <DeeperPrograms />
+            <BusinessAssessmentTool />
+          </>
+        ) : (
+          <>
+            <DeeperPrograms />
+            <AudienceSection dark />
+            <TestimonialsSection />
+            <BusinessAssessmentTool />
+            <ClarityFaq />
+          </>
+        )}
       </main>
 
       <SiteFooter />
     </>
+  );
+}
+
+function ClarityInvitation({ standalone = false }) {
+  return (
+    <div className={`${readingStyles.pitchInvite} ${standalone ? pageStyles.bookingInvite : ""}`} id="clarity" data-clarity-reveal>
+      <div>
+        <span className={readingStyles.inviteLabel}>Your first step with DreamAndScale</span>
+        <h3 id="clarity-invitation-heading">Before you build a business,<br />build some clarity.</h3>
+        <p>You don’t need to commit to a business today. Start with three hours of learning for just ₹199.</p>
+        <ul className={readingStyles.inviteBenefits}>
+          <li>Understand how ideas, customers, and money connect.</li>
+          <li>Learn what to check before you invest more.</li>
+          <li>See what your next step could be.</li>
+        </ul>
+      </div>
+      <div className={readingStyles.inviteAction}>
+        <div className={readingStyles.sessionPrice}><strong>₹199</strong><span>3-hour live introduction<br />Online · Hinglish</span></div>
+        <span className={readingStyles.nextSession}>Next session: <ClaritySessionDate /></span>
+        <a className="btn btn-primary" href="/register?program=clarity_session"
+          data-meta-event="InitiateCheckout" data-meta-content-name="Clarity Session"
+          data-meta-content-category="Program Offer" data-meta-value="199" data-meta-currency="INR">
+          Start with the ₹199 Session <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </a>
+        <span className={readingStyles.inviteNudge}>A small first step toward a bigger ambition.</span>
+        <span>No business idea or prior experience needed.</span>
+        <a className={readingStyles.sessionDetails} href="#session-details">See what the session covers</a>
+      </div>
+    </div>
+  );
+}
+
+function DeeperPrograms() {
+  return (
+    <section className="section start-section" id="programs">
+      <div className="container">
+        <div className="section-heading progression-heading">
+          <p className="eyebrow dark">Continue your learning</p>
+          <h2>Go Deeper When You&apos;re Ready</h2>
+          <p>Choose the self-paced program, or add mentor support while applying it to your own decisions.</p>
+        </div>
+
+        <div className={`entry-grid journey-grid ${cardStyles.cards}`}>
+          <article className="entry-card journey-card journey-card-core" id="program">
+            <span className="journey-badge">Learn · Self-paced</span>
+            <div className="journey-card-head">
+              <div>
+                <h3>Full Program</h3>
+                <p>Learn the complete framework on your schedule.</p>
+              </div>
+            </div>
+            <p className="journey-price"><strong>₹9,999</strong></p>
+            <p className="journey-meta">Self-paced</p>
+            <p className="journey-purpose">
+              Study opportunities, customers, business design, finance, structure, and growth.
+            </p>
+            <a
+              className="journey-cta"
+              href="/full-program"
+              data-meta-event="ViewContent"
+              data-meta-content-name="DreamAndScale Full Program"
+              data-meta-content-category="Program Offer"
+            >
+              Explore the Full Program
+            </a>
+          </article>
+
+          <article className="entry-card journey-card journey-card-premium">
+            <span className="journey-badge">Apply · Mentor support</span>
+            <div className="journey-card-head">
+              <div>
+                <h3>Mentorship</h3>
+                <p>Work through your own decisions with support.</p>
+              </div>
+            </div>
+            <p className="journey-price"><strong>₹49,999</strong></p>
+            <p className="journey-meta">Self-paced + Live Mentor Support</p>
+            <p className="journey-purpose">
+              Includes the Full Program, plus live mentor guidance as you apply what you learn.
+            </p>
+            <a
+              className="journey-cta"
+              href="/learn-with-mentorship"
+              data-meta-event="ViewContent"
+              data-meta-content-name="DreamAndScale Mentorship"
+              data-meta-content-category="Mentorship Offer"
+            >
+              Explore Mentorship
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ClarityFaq() {
+  return (
+    <section className="section faq-section faq-showcase" id="faq">
+      <div className="container faq-layout faq-showcase-card">
+        <div className="section-kicker faq-showcase-heading">
+          <h2>A few things<br />to know.</h2>
+          <p>Understand the Clarity Session before choosing your next step.</p>
+          <a href="/contact">Have another question? Get in touch <span aria-hidden="true">→</span></a>
+        </div>
+        <div className="faq-list">
+          {homeFaqItems.map((item) => (
+            <details className="faq-item" key={item.question}>
+              <summary>
+                <span>{item.question}</span>
+              </summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
