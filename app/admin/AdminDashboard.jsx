@@ -5,6 +5,7 @@ import styles from "./AdminDashboard.module.css";
 
 const resourceLabels = {
   leads: "Leads",
+  free_clarity: "Free Clarity",
   payments: "Payments",
   mentors: "Mentor applications",
   queries: "Queries",
@@ -215,6 +216,9 @@ function DetailDrawer({ resource, row, onClose }) {
     email: "Email",
     lead_email: "Customer email",
     phone: "Phone",
+    mobile: "Mobile",
+    profession: "Profession",
+    verified_at: "Mobile verified",
     lead_phone: "Customer phone",
     role: "Profile",
     interest: "Program",
@@ -492,6 +496,7 @@ export default function AdminDashboard() {
                   className={resource === key ? styles.navActive : ""}
                   type="button"
                   key={key}
+                  aria-current={resource === key ? "page" : undefined}
                   onClick={() => changeResource(key)}
                 >
                   <span>{label}</span>
@@ -507,8 +512,10 @@ export default function AdminDashboard() {
           <div className={styles.pageHeader}>
             <div>
               <p className={styles.kicker}>Operations dashboard</p>
-              <h1>{resourceLabels[resource]}</h1>
-              <p>Review, filter, and export DreamAndScale customer records.</p>
+              <h1>{resource === "free_clarity" ? "Free Clarity registrations" : resourceLabels[resource]}</h1>
+              <p>{resource === "free_clarity"
+                ? "Signups for the free Startup and Business Clarity Session. Only mobile-verified registrations appear here."
+                : "Review, filter, and export DreamAndScale customer records."}</p>
             </div>
             <div className={styles.headerActions}>
               <button type="button" onClick={() => setRefreshKey((key) => key + 1)}>Refresh</button>
@@ -519,6 +526,7 @@ export default function AdminDashboard() {
           <div className={styles.metrics}>
             <article><span>Total leads</span><strong>{overview?.totalLeads ?? "—"}</strong></article>
             <article><span>Paid registrations</span><strong>{overview?.paidLeads ?? "—"}</strong></article>
+            <article><span>Free Clarity registrations</span><strong>{overview?.totalFreeClarity ?? "—"}</strong></article>
             <article><span>Payment records</span><strong>{overview?.totalPayments ?? "—"}</strong></article>
             <article><span>Mentor applications</span><strong>{overview?.totalMentors ?? "—"}</strong></article>
             <article><span>New queries</span><strong>{overview?.newQueries ?? "—"}</strong></article>
@@ -526,14 +534,16 @@ export default function AdminDashboard() {
           </div>
 
           <section className={styles.dataPanel}>
-            <div className={styles.filters}>
+            <div className={`${styles.filters} ${resource === "free_clarity" ? styles.freeClarityFilters : ""}`}>
               <label className={styles.searchField}>
                 <span>Search</span>
                 <input
                   type="search"
                   value={filters.search}
                   placeholder={
-                    resource === "payments"
+                    resource === "free_clarity"
+                      ? "Name, email, mobile or profession"
+                      : resource === "payments"
                       ? "Customer, order or payment ID"
                       : resource === "mentors"
                         ? "Name, email, LinkedIn or statement"
@@ -544,13 +554,13 @@ export default function AdminDashboard() {
                   onChange={(event) => updateFilter("search", event.target.value)}
                 />
               </label>
-              <label>
+              {statusOptions[resource] && <label>
                 <span>{resource === "emails" ? "Delivery status" : "Status"}</span>
                 <select value={filters.status} onChange={(event) => updateFilter("status", event.target.value)}>
                   <option value="all">All {resource === "emails" ? "delivery statuses" : "statuses"}</option>
                   {statusOptions[resource].map((status) => <option key={status} value={status}>{titleCase(status)}</option>)}
                 </select>
-              </label>
+              </label>}
               {["leads", "payments", "emails"].includes(resource) && (
                 <label>
                   <span>Program</span>
@@ -590,11 +600,11 @@ export default function AdminDashboard() {
                 </label>
               )}
               <label>
-                <span>From</span>
+                <span>{resource === "free_clarity" ? "Registered from" : "From"}</span>
                 <input type="date" value={filters.dateFrom} onChange={(event) => updateFilter("dateFrom", event.target.value)} />
               </label>
               <label>
-                <span>To</span>
+                <span>{resource === "free_clarity" ? "Registered to" : "To"}</span>
                 <input type="date" value={filters.dateTo} onChange={(event) => updateFilter("dateTo", event.target.value)} />
               </label>
               <button
@@ -611,6 +621,16 @@ export default function AdminDashboard() {
             <div className={styles.tableWrap} aria-busy={loading}>
               <table>
                 <thead>
+                  {resource === "free_clarity" && (
+                    <tr>
+                      <th><SortHeader label="Name" field="name" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} /></th>
+                      <th>Contact</th>
+                      <th><SortHeader label="Profession" field="profession" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} /></th>
+                      <th><SortHeader label="Registered" field="created_at" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} /></th>
+                      <th><SortHeader label="Mobile verified" field="verified_at" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} /></th>
+                      <th><span className="sr-only">Actions</span></th>
+                    </tr>
+                  )}
                   {resource === "leads" && (
                     <tr>
                       <th><SortHeader label="Lead" field="name" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} /></th>
@@ -671,11 +691,20 @@ export default function AdminDashboard() {
                   )}
                 </thead>
                 <tbody>
-                  {!loading && rows.length === 0 && (
-                    <tr><td className={styles.emptyState} colSpan="8">No records match these filters.</td></tr>
+                  {!loading && !error && rows.length === 0 && (
+                    <tr><td className={styles.emptyState} colSpan={resource === "free_clarity" ? 6 : 8}>No records match these filters.</td></tr>
                   )}
                   {rows.map((row) => (
-                    <tr key={row.id}>
+                    <tr key={row.id || row.mobile}>
+                      {resource === "free_clarity" && (
+                        <>
+                          <td><strong>{row.name || "—"}</strong></td>
+                          <td><span>{row.email || "—"}</span><small>{row.mobile || "—"}</small></td>
+                          <td>{row.profession || "—"}</td>
+                          <td>{formatDate(row.created_at)}</td>
+                          <td>{formatDate(row.verified_at)}</td>
+                        </>
+                      )}
                       {resource === "leads" && (
                         <>
                           <td><strong>{row.name || "—"}</strong><small>{titleCase(row.role)}</small></td>

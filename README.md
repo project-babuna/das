@@ -108,3 +108,18 @@ public/
   assets/
     business-system-hero.png
 ```
+
+## Free Startup and Business Clarity Session
+
+The landing page is at `/free-startup-and-bussiness-clarity-session`. Set
+`TWO_FACTOR_API_KEY` in the server environment and apply
+`database/free_clarity_registrations.sql` to this app’s Supabase database before
+accepting live registrations. This signup is separate from the paid checkout.
+2Factor sends and verifies the mobile OTP. Only verified registrations are stored
+in `free_clarity_registrations`.
+
+Open `/admin` and select **Free Clarity** to review these registrations. The dashboard
+includes the total signup count, name, email, mobile, profession, registration time,
+and mobile verification time. Search by contact details or profession, filter by
+registration date, sort the records, or export the filtered results as CSV. Free
+registrations are kept separate from paid leads and payments.

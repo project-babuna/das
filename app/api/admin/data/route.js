@@ -9,6 +9,19 @@ const EXPORT_LIMIT = 5000;
 const EMAIL_TYPES = new Set(["payment_success", "payment_reminder_12h"]);
 
 const resources = {
+  free_clarity: {
+    table: "free_clarity_registrations",
+    searchFields: ["name", "email", "mobile", "profession"],
+    sortFields: new Set(["created_at", "name", "profession", "verified_at"]),
+    exportFields: [
+      ["name", "Name"],
+      ["email", "Email"],
+      ["mobile", "Mobile"],
+      ["profession", "Profession"],
+      ["created_at", "Registered At"],
+      ["verified_at", "Mobile Verified At"],
+    ],
+  },
   leads: {
     table: "leads",
     searchFields: ["name", "email", "phone"],
@@ -145,25 +158,26 @@ async function getOverview() {
     return result.count || 0;
   };
 
-  const optionalCount = async (table) => {
+  const optionalCount = async (table, fallback = 0) => {
     try {
       return await count(table);
     } catch (error) {
       console.warn(`Optional admin count unavailable for ${table}:`, error?.message || error);
-      return 0;
+      return fallback;
     }
   };
 
-  const [totalLeads, paidLeads, totalPayments, newQueries, totalMentors, totalEmails] = await Promise.all([
+  const [totalLeads, paidLeads, totalPayments, newQueries, totalMentors, totalEmails, totalFreeClarity] = await Promise.all([
     count("leads"),
     count("leads", "payment_status", "success"),
     count("payments"),
     count("queries", "status", "new"),
     optionalCount("mentor_applications"),
     optionalCount("email_logs"),
+    optionalCount("free_clarity_registrations", null),
   ]);
 
-  return { totalLeads, paidLeads, totalPayments, newQueries, totalMentors, totalEmails };
+  return { totalLeads, paidLeads, totalPayments, newQueries, totalMentors, totalEmails, totalFreeClarity };
 }
 
 async function findRelatedLeadIds(search) {
@@ -195,7 +209,7 @@ function applyFilters(query, resource, params, paymentLeadIds) {
     query = query.or(expressions.join(","));
   }
 
-  if (status && status !== "all") query = query.eq("status", status);
+  if (status && status !== "all" && resource !== "free_clarity") query = query.eq("status", status);
   if (program && program !== "all" && resource === "leads") query = query.eq("interest", program);
   if (program && program !== "all" && resource === "payments") query = query.eq("program_id", program);
   if (program && program !== "all" && resource === "emails") query = query.eq("program_id", program);
@@ -215,6 +229,17 @@ function applyFilters(query, resource, params, paymentLeadIds) {
 }
 
 function sanitizeRow(resource, row) {
+  if (resource === "free_clarity") {
+    return {
+      name: row.name,
+      email: row.email,
+      mobile: row.mobile,
+      profession: row.profession,
+      created_at: row.created_at,
+      verified_at: row.verified_at,
+    };
+  }
+
   if (resource === "leads") {
     return {
       id: row.id,
@@ -462,9 +487,16 @@ export async function GET(request) {
     return response;
   } catch (error) {
     console.error("Admin data API error:", error);
+    const missingFreeClarityTable = request.nextUrl.searchParams.get("resource") === "free_clarity"
+      && ["42P01", "PGRST205"].includes(error?.code);
     return NextResponse.json(
-      { success: false, message: "Could not load admin data." },
-      { status: 500 }
+      {
+        success: false,
+        message: missingFreeClarityTable
+          ? "Free Clarity registrations are not set up yet. Apply database/free_clarity_registrations.sql to the configured Supabase database, then refresh."
+          : "Could not load admin data.",
+      },
+      { status: missingFreeClarityTable ? 503 : 500, headers: { "Cache-Control": "no-store" } }
     );
   }
 }
