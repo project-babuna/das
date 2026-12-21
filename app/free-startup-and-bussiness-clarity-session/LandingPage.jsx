@@ -7,30 +7,30 @@ const joinUrl = "#register";
 const cta = "Join our free clarity session";
 
 const pillars = [
-  { icon: Lightbulb, title: "Problem & opportunity", decision: "Spot a problem people already spend time or money trying to solve." },
-  { icon: Users, title: "Customers & validation", decision: "Choose your first customer segment and test whether they’ll pay before you invest." },
-  { icon: Target, title: "Market & competition", decision: "Find gaps in existing options and give customers a reason to switch." },
-  { icon: Layers, title: "Product & MVP", decision: "Decide what to include in your first version and which features can wait." },
-  { icon: Wallet, title: "Pricing, profit & funding", decision: "Work out what each sale earns, how much cash you need and when to seek funding." },
-  { icon: ShieldCheck, title: "Structure & compliance", decision: "Compare ownership options and identify which registration and legal questions to ask." },
-  { icon: Compass, title: "Launch & first sales", decision: "Choose where to reach your first buyers and plan a small test before spending on ads." },
-  { icon: TrendingUp, title: "Growth & scale", decision: "Check repeat demand, margins and team capacity before expanding." },
+  { icon: Lightbulb, title: "Problem & Opportunity", decision: <>Spot painful problems people <em>already</em> spend money trying to fix.</> },
+  { icon: Users, title: "Customers & Validation", decision: "Find your first 10–20 buyers and test willingness to pay before building." },
+  { icon: Target, title: "Market & Competition", decision: "Study competitors to spot gaps where customers feel ignored or overcharged." },
+  { icon: Layers, title: "Product & MVP", decision: "Launch a lean first version in weeks—without wasting money on fancy features." },
+  { icon: Wallet, title: "Pricing, Profit & Funding", decision: "Calculate true profit per sale, break-even math, and when funding is actually needed." },
+  { icon: ShieldCheck, title: "Structure & Compliance", decision: "Understand Proprietorship, LLP, and Pvt Ltd clearly—plus key legal basics." },
+  { icon: Compass, title: "Launch & First Sales", decision: "Pick one focused channel to get your first organic buyers before running paid ads." },
+  { icon: TrendingUp, title: "Shop vs. Brand Scale", decision: "Build systems, repeat demand, and team capacity so you grow beyond a one-person shop." },
 ];
 
 const hesitations = [
   {
     label: "Capital", icon: Wallet,
-    thought: "What if I spend my savings and nobody buys?",
+    thought: "Starting a business takes a big investment. What if I put in my hard-earned money and the idea fails?",
     next: "Before paying for stock, find out what potential buyers already spend to solve the problem."
   },
   {
     label: "Idea", icon: Lightbulb,
-    thought: "Someone’s already doing it. Have I missed my chance?",
+    thought: "I can only start if I find a unique idea that no one has ever thought of or tried before.",
     next: "Ask their customers what still frustrates them. A gap in an existing service can be the start of your idea."
   },
   {
     label: "Confusion", icon: Compass,
-    thought: "Should I register a company, build a product or find customers first?",
+    thought: "I have an idea and some money to invest, but where do I start? Should I register a company, build a product, build a website or find customers first?",
     next: "Start with one customer and one problem. It’s easier to plan the product and check registration requirements when you know what you’ll offer."
   }
 ];
@@ -38,6 +38,8 @@ const hesitations = [
 function Registration() {
   const [phone, setPhone] = useState("");
   const [saved, setSaved] = useState(false);
+  const [pendingCode, setPendingCode] = useState("");
+  const savePending = Boolean(pendingCode);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [seconds, setSeconds] = useState(0);
@@ -60,8 +62,10 @@ function Registration() {
         body: JSON.stringify({ ...values, action }),
       });
       if (response.status === 204) {
-        if (action === "verify") setSaved(true);
-        else {
+        if (action === "verify") {
+          setPendingCode("");
+          setSaved(true);
+        } else {
           setPhone(String(values.mobile));
           setSeconds(60);
           const input = form.elements.namedItem("code");
@@ -71,13 +75,20 @@ function Registration() {
         setMessage("That code is incorrect or expired. Check the SMS or request a new OTP.");
       } else if (response.status === 409) {
         setPhone("");
+        setPendingCode("");
         setMessage("Your verification session expired. Request a new code to continue.");
       } else if (response.status === 429) {
         setMessage("Too many requests. Please wait and try again later.");
       } else if (response.status === 422) {
         setMessage("Please check your details and try again.");
+      } else if (action === "verify" && response.status === 503 &&
+        (await response.json().catch(() => null))?.code === "registration_save_pending") {
+        setPendingCode(String(values.code));
+        setMessage("Your mobile is verified. We couldn’t save your registration yet. Select Retry saving to try again.");
       } else {
-        setMessage("SMS verification is unavailable. Your registration hasn’t been saved. Please try again later.");
+        setMessage(action === "verify"
+          ? "We couldn’t confirm your registration. Please try again."
+          : "We couldn’t send a verification code. Please try again.");
       }
     } catch {
       setMessage("Couldn’t reach the registration service. Check your connection and try again.");
@@ -92,10 +103,10 @@ function Registration() {
         <span className="chapter">Free registration</span>
         <h2 id="register-title">Reserve your spot <em>in the live session.</em></h2>
         <p className="session-meta"><Radio aria-hidden="true" />Live online · Hinglish <Clock aria-hidden="true" />3 hours</p>
-        <p>Fill in your details and verify your mobile number by SMS. The session date and time will be announced.</p>
+        <p>Fill in your details and verify your mobile number by SMS. When the session is scheduled, we’ll send the date, time and joining link to the email address you enter.</p>
       </div>
       <div className="signup-panel">
-        {saved ? <div role="status"><h3>Registration confirmed</h3><p>Your mobile number is verified and your free registration is saved.</p></div> :
+        {saved ? <div role="status"><h3>Registration confirmed</h3><p>Watch your inbox for the session date, time and joining link once the session is scheduled.</p></div> :
           <form onSubmit={event => {
             event.preventDefault();
             request(event.currentTarget, phone ? "verify" : "send");
@@ -111,19 +122,21 @@ function Registration() {
                 </datalist>
               </div>
               {phone && <div className="verification">
-                <h3>Verify your mobile</h3>
-                <p role="status">Enter the code sent to +91 {phone}.</p>
-                <label>OTP from your SMS<input autoFocus required name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} /></label>
-                <div className="otp-actions">
+                <h3>{savePending ? "Finish registration" : "Verify your mobile"}</h3>
+                {!savePending && <p role="status">Enter the code sent to +91 {phone}.</p>}
+                {savePending
+                  ? <input type="hidden" name="code" value={pendingCode} />
+                  : <label>OTP from your SMS<input autoFocus required name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} /></label>}
+                {!savePending && <div className="otp-actions">
                   <button type="button" onClick={() => { setPhone(""); setMessage(""); }}>Edit details</button>
                   <button type="button" disabled={seconds > 0} onClick={event => request(event.currentTarget.form, "send")}>
                     {seconds ? "Resend in " + seconds + "s" : "Resend OTP"}
                   </button>
-                </div>
+                </div>}
               </div>}
               {message && <p role="alert">{message}</p>}
               <button className="button" type="submit">
-                {busy ? "Please wait…" : phone ? "Verify and register" : "Send OTP"} <ArrowRight size={19}/>
+                {busy ? "Please wait…" : savePending ? "Retry saving" : phone ? "Verify and register" : "Send OTP"} <ArrowRight size={19}/>
               </button>
             </fieldset>
           </form>}
@@ -157,7 +170,7 @@ export default function LandingPage() {
       <div className="hero-content wrap">
         <h1 id="hero-title">शुरू करो अपने<br/><em>Startup</em> और <em>Business</em> की<br/><mark>तैयारी!</mark></h1>
         <span className="hero-rule" aria-hidden="true"/>
-        <p className="hero-sub"><strong>सिर्फ unique Idea और big investment काफी नहीं।</strong> Building a business takes the right knowledge, practical planning, and a clear strategy. That’s why it’s important to learn the fundamentals before you start.</p>
+        <p className="hero-sub"><strong>सिर्फ Unique Idea, Big Investment या Experience काफी नहीं।</strong> Building a business takes the right knowledge, practical planning, and a clear strategy. That’s why it’s important to learn the fundamentals before you start.</p>
         <a className="button button-yellow" href={joinUrl}>{cta} <ArrowRight size={21}/></a>
         <p className="hero-note"><Check size={17}/> Free registration <span>·</span> 3-hour live online session</p>
       </div>
@@ -304,9 +317,9 @@ export default function LandingPage() {
 
     <section className="curriculum" id="what-youll-learn" aria-labelledby="learning-title">
       <div className="wrap">
-        <span className="chapter">What you’ll learn</span>
-        <h2 id="learning-title">Idea से growth तक, <em>क्या सीखेंगे?</em></h2>
-        <p className="learning-intro">Learn the skills to reduce risk, start your business with confidence and grow it sustainably.</p>
+        <span className="chapter">WHAT YOU’LL LEARN</span>
+        <h2 id="learning-title" lang="hi">Idea और Skills से Scalable Business तक—<em>क्या सीखेंगे?</em></h2>
+        <p className="learning-intro">A practical 3-hour blueprint covering the 8 building blocks every founder needs:</p>
         <div className="pillar-grid">
           {pillars.map(({ icon: Icon, title, decision }) => (
             <article key={title}>
@@ -320,19 +333,27 @@ export default function LandingPage() {
     </section>
 
     <section className="before-launch" id="before-you-start" aria-labelledby="before-launch-title">
-      <img className="launch-skyline" src="/free-clarity/founder-dreaming-business.png" alt="" loading="lazy" />
-      <div className="wrap">
+      <div className="wrap launch-layout">
         <div className="launch-invite">
           <span className="chapter">Your next step</span>
-          <h2 id="before-launch-title">एक और महीना सोचने में?<br/>
-            <em>अपने idea को <mark>3 घंटे</mark> दीजिए।</em>
+          <p className="launch-question" lang="hi">एक और साल सोचने में?</p>
+          <h2 id="before-launch-title" lang="hi">
+            <span>अपने idea को</span>
+            <span><mark>3 घंटे</mark> दीजिए</span>
           </h2>
-          <p>It’s hard to start alone when you’re wondering, <strong>“अगर पैसे डूब गए तो?”</strong></p>
-          <p>Bring an idea or a problem you’ve noticed. In this live session, you’ll plan a small test you can run on your own this week.</p>
-          <p className="launch-outcome">Decide who to speak to, what to offer and how much you can safely spend on the test.</p>
+          <p className="launch-promise" lang="hi">और शुरू कीजिए अपने startup और business की सही तैयारी।</p>
+          <p className="launch-description">Bring your idea, questions, or a problem you’ve noticed. Leave with a small test you can run this week.</p>
+          <ul className="launch-takeaways" aria-label="Your next-step decisions">
+            {["Who to speak to", "What to offer", "What to test first"].map(item => (
+              <li key={item}><Check size={16} aria-hidden="true" />{item}</li>
+            ))}
+          </ul>
           <a className="button" href={joinUrl}>{cta} <ArrowRight size={20} /></a>
-          <div className="launch-format"><Radio size={18} aria-hidden="true" /> Live online <span>·</span> Hinglish <span>·</span> Free registration</div>
+          <div className="launch-format"><Clock size={18} aria-hidden="true" />3 hours <span aria-hidden="true">·</span> Live online <span aria-hidden="true">·</span> Hinglish</div>
         </div>
+        <figure className="launch-visual">
+          <img className="launch-skyline" src="/free-clarity/founder-dreaming-business.png" alt="An aspiring founder planning his business while looking over the city" width="1536" height="1024" loading="lazy" />
+        </figure>
       </div>
     </section>
 
@@ -347,7 +368,8 @@ export default function LandingPage() {
           ["Do I need a business idea?", "You can explore the session topics with a problem you’ve noticed in everyday life. If you already have an idea, bring it along to assess demand, pricing and costs."],
           ["I already run a small business. Is this for me?", "Bring a decision you’re facing, such as changing prices or expanding. Use your actual costs and sales to explore what would make that decision worthwhile."],
           ["Can I join while working full-time?", "Yes. The session covers how to test demand while you’re still employed. Allow three hours to attend live."],
-          ["How do I register?", "Enter your name, Indian mobile number, email and profession. Select “Send OTP” and enter the code from your SMS to confirm your free registration."]
+          ["How do I register?", "Enter your name, Indian mobile number, email and profession. Select “Send OTP” and enter the code from your SMS to confirm your free registration."],
+          ["How will I get the joining link?", "Once the session is scheduled, we’ll send the date, time and joining link to the email address you registered with."]
         ].map(([question, answer]) => (
           <details key={question}>
             <summary>{question}<Plus aria-hidden="true" /></summary>

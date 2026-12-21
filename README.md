@@ -123,3 +123,7 @@ includes the total signup count, name, email, mobile, profession, registration t
 and mobile verification time. Search by contact details or profession, filter by
 registration date, sort the records, or export the filtered results as CSV. Free
 registrations are kept separate from paid leads and payments.
+
+When a free session is scheduled, use the verified registration list in **Free
+Clarity** to email attendees the date, time and joining link. The signup does
+not send an email automatically. Dashboard dates and date filters use IST.

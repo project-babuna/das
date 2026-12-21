@@ -222,8 +222,16 @@ function applyFilters(query, resource, params, paymentLeadIds) {
   if (emailType && EMAIL_TYPES.has(emailType) && resource === "emails") {
     query = query.eq("email_type", emailType);
   }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) query = query.gte("created_at", `${dateFrom}T00:00:00.000Z`);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) query = query.lte("created_at", `${dateTo}T23:59:59.999Z`);
+  const dateOffset = resource === "free_clarity" ? "+05:30" : "Z";
+  const from = Date.parse(`${dateFrom}T00:00:00.000${dateOffset}`);
+  const to = Date.parse(`${dateTo}T00:00:00.000${dateOffset}`);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateFrom) && Number.isFinite(from)) {
+    query = query.gte("created_at", new Date(from).toISOString());
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateTo) && Number.isFinite(to)) {
+    // Use the next midnight as an exclusive bound, including sub-millisecond timestamps.
+    query = query.lt("created_at", new Date(to + 24 * 60 * 60 * 1000).toISOString());
+  }
 
   return query;
 }

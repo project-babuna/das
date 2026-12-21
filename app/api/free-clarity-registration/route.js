@@ -113,12 +113,16 @@ export async function POST(request) {
       if (result.Status !== "Success" || result.Details !== "OTP Matched") return reply(403);
     }
 
-    const { error } = await supabaseAdmin.from(TABLE).upsert({
-      mobile, name, email, profession, verified_at: new Date().toISOString(),
-    }, { onConflict: "mobile" });
-
-    if (error) {
-      const response = reply(503);
+    try {
+      const { error } = await supabaseAdmin.from(TABLE).upsert({
+        mobile, name, email, profession, verified_at: new Date().toISOString(),
+      }, { onConflict: "mobile" });
+      if (error) throw error;
+    } catch {
+      const response = NextResponse.json(
+        { code: "registration_save_pending" },
+        { status: 503, headers: { "Cache-Control": "no-store" } }
+      );
       storeSession(response, { ...session, approved: true }, key);
       return response;
     }

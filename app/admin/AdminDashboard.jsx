@@ -67,7 +67,7 @@ function titleCase(value) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function formatDate(value) {
+function formatDate(value, timeZone) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
@@ -77,6 +77,7 @@ function formatDate(value) {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone,
   }).format(date);
 }
 
@@ -270,7 +271,9 @@ function DetailDrawer({ resource, row, onClose }) {
 
   function displayValue(key, value) {
     if (key === "amount") return formatCurrency(value, row.currency);
-    if (key.endsWith("_at") || key === "scheduled_for") return formatDate(value);
+    if (key.endsWith("_at") || key === "scheduled_for") {
+      return formatDate(value, resource === "free_clarity" ? "Asia/Kolkata" : undefined);
+    }
     if (["interest", "program_id"].includes(key)) return programLabels[value] || titleCase(value);
     return value == null || value === "" ? "—" : String(value);
   }
@@ -514,7 +517,7 @@ export default function AdminDashboard() {
               <p className={styles.kicker}>Operations dashboard</p>
               <h1>{resource === "free_clarity" ? "Free Clarity registrations" : resourceLabels[resource]}</h1>
               <p>{resource === "free_clarity"
-                ? "Signups for the free Startup and Business Clarity Session. Only mobile-verified registrations appear here."
+                ? "Mobile-verified signups for the free Startup and Business Clarity Session. Dates and filters use India Standard Time (IST)."
                 : "Review, filter, and export DreamAndScale customer records."}</p>
             </div>
             <div className={styles.headerActions}>
@@ -701,8 +704,8 @@ export default function AdminDashboard() {
                           <td><strong>{row.name || "—"}</strong></td>
                           <td><span>{row.email || "—"}</span><small>{row.mobile || "—"}</small></td>
                           <td>{row.profession || "—"}</td>
-                          <td>{formatDate(row.created_at)}</td>
-                          <td>{formatDate(row.verified_at)}</td>
+                          <td>{formatDate(row.created_at, "Asia/Kolkata")}</td>
+                          <td>{formatDate(row.verified_at, "Asia/Kolkata")}</td>
                         </>
                       )}
                       {resource === "leads" && (
