@@ -1,38 +1,43 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Clock, Radio, Check, Plus, Lightbulb, Wallet, Users, TrendingUp, Target, Layers, Compass, ShieldCheck, Building2, Package, Handshake, ClipboardCheck } from "lucide-react";
+import { ArrowRight, Clock, Radio, Check, Plus, Lightbulb, Wallet, Users, TrendingUp, Target, Layers, Compass, ShieldCheck, Building2, ClipboardCheck } from "lucide-react";
 import { whatsappIconPath } from "../components/SocialLinks";
 
 const joinUrl = "#register";
 const cta = "Join our free clarity session";
 
 const pillars = [
-  { icon: Lightbulb, title: "Problem & Opportunity", decision: <>Spot painful problems people <em>already</em> spend money trying to fix.</> },
-  { icon: Users, title: "Customers & Validation", decision: "Find your first 10–20 buyers and test willingness to pay before building." },
-  { icon: Target, title: "Market & Competition", decision: "Study competitors to spot gaps where customers feel ignored or overcharged." },
-  { icon: Layers, title: "Product & MVP", decision: "Launch a lean first version in weeks—without wasting money on fancy features." },
-  { icon: Wallet, title: "Pricing, Profit & Funding", decision: "Calculate true profit per sale, break-even math, and when funding is actually needed." },
-  { icon: ShieldCheck, title: "Structure & Compliance", decision: "Understand Proprietorship, LLP, and Pvt Ltd clearly—plus key legal basics." },
-  { icon: Compass, title: "Launch & First Sales", decision: "Pick one focused channel to get your first organic buyers before running paid ads." },
-  { icon: TrendingUp, title: "Shop vs. Brand Scale", decision: "Build systems, repeat demand, and team capacity so you grow beyond a one-person shop." },
+  { icon: Lightbulb, title: "Problem & Opportunity", decision: "Which everyday frustrations are worth solving?" },
+  { icon: Users, title: "Customers & Validation", decision: "Who might pay, and what signals genuine demand?" },
+  { icon: Target, title: "Market & Competition", decision: "Why would someone switch from what they use today?" },
+  { icon: Layers, title: "Product & MVP", decision: "What’s the simplest version that could help a customer?" },
+  { icon: Wallet, title: "Pricing, Profit & Funding", decision: "How do costs and payment timing affect the cash you need?" },
+  { icon: ShieldCheck, title: "Structure & Compliance", decision: "How does your business structure affect ownership and risk?" },
+  { icon: Compass, title: "Launch & First Sales", decision: "Where do your first buyers already look for help?" },
+  { icon: TrendingUp, title: "Growth & Scale", decision: "What would need to change if orders doubled?" },
 ];
 
-const hesitations = [
+const founderQuestions = [
   {
     label: "Capital", icon: Wallet,
     thought: "Starting a business takes a big investment. What if I put in my hard-earned money and the idea fails?",
-    next: "Before paying for stock, find out what potential buyers already spend to solve the problem."
+    next: "Before you spend on stock or equipment, what could you find out by talking to potential buyers?"
   },
   {
     label: "Idea", icon: Lightbulb,
     thought: "I can only start if I find a unique idea that no one has ever thought of or tried before.",
-    next: "Ask their customers what still frustrates them. A gap in an existing service can be the start of your idea."
+    next: "An existing business is a clue that people already pay for a solution. What still frustrates its customers?"
   },
   {
     label: "Confusion", icon: Compass,
     thought: "I have an idea and some money to invest, but where do I start? Should I register a company, build a product, build a website or find customers first?",
-    next: "Start with one customer and one problem. It’s easier to plan the product and check registration requirements when you know what you’ll offer."
+    next: "Start with two questions. Whose problem are you solving? How do they handle it today? The answers can help you decide what can wait."
+  },
+  {
+    label: "The Truth", icon: Target,
+    insight: "When you’re guessing, the fear of losing money can keep you stuck.",
+    next: "Before you invest, learn the business fundamentals. Who needs what you offer? What will they pay? What will it cost to deliver? Seeing how these answers fit together can help you decide where to start."
   }
 ];
 
@@ -104,7 +109,7 @@ function Registration() {
         <span className="chapter">Free registration</span>
         <h2 id="register-title">Reserve your spot <em>in the live session.</em></h2>
         <p className="session-meta"><Radio aria-hidden="true" />Live online · Hinglish <Clock aria-hidden="true" />3 hours</p>
-        <p>Fill in your details and verify your mobile number by SMS. When the session is scheduled, we’ll send the date, time and joining link to the email address you enter.</p>
+        <p>Verify your mobile by SMS. We’ll email you the date, time and joining link once the session is scheduled.</p>
       </div>
       <div className="signup-panel">
         {saved ? <div role="status"><h3>Registration confirmed</h3><p>Watch your inbox for the session date, time and joining link once the session is scheduled.</p></div> :
@@ -117,7 +122,7 @@ function Registration() {
                 <label>Full name<input required name="name" autoComplete="name" maxLength={100} pattern=".*\S.*" /></label>
                 <label>Mobile number<span className="mobile-input"><span>+91</span><input required name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" title="Enter a 10-digit Indian mobile number" maxLength={10} /></span></label>
                 <label>Email address<input required name="email" type="email" autoComplete="email" maxLength={254} pattern=".+@.+[.].+" /></label>
-                <label>Profession or how you describe yourself<input required name="profession" list="professions" autoComplete="organization-title" placeholder="Choose or type your own" maxLength={100} pattern=".*\S.*" /></label>
+                <label>Profession or role<input required name="profession" list="professions" autoComplete="organization-title" placeholder="Choose or type your own" maxLength={100} pattern=".*\S.*" /></label>
                 <datalist id="professions">
                   {["Working professional", "Student", "Business owner", "Freelancer", "Aspiring founder", "Homemaker"].map(role => <option key={role} value={role} />)}
                 </datalist>
@@ -147,7 +152,7 @@ function Registration() {
 }
 
 export default function LandingPage() {
-  const [selected, setSelected] = useState(hesitations[0]);
+  const [selected, setSelected] = useState(founderQuestions[0]);
   return <main id="top" className="free-clarity">
     <header className="header">
       <a className="brand" href="#top">
@@ -170,9 +175,8 @@ export default function LandingPage() {
       <div className="hero-shade"/>
       <div className="hero-content wrap">
         <h1 id="hero-title">शुरू करो अपने<br/><em>Startup</em> और <em>Business</em> की<br/><mark>तैयारी!</mark></h1>
-        <span className="hero-rule" aria-hidden="true"/>
-        <p className="hero-sub"><strong>सिर्फ Unique Idea, Big Investment या Experience काफी नहीं।</strong> Building a business takes the right knowledge, practical planning, and a clear strategy. That’s why it’s important to learn the fundamentals before you start.</p>
-        <a className="button button-yellow" href={joinUrl}>{cta} <ArrowRight size={21}/></a>
+        <p className="hero-sub"><strong>सिर्फ Unique Idea, Big Investment या Experience काफी नहीं।</strong> Who would pay for your idea? What would it cost to deliver? Join this free session to understand why these questions matter and what to learn first.</p>
+        <a className="button" href={joinUrl}>{cta} <ArrowRight size={21}/></a>
         <p className="hero-note"><Check size={17}/> Free registration <span>·</span> 3-hour live online session</p>
       </div>
     </section>
@@ -184,7 +188,7 @@ export default function LandingPage() {
           <p>Maybe it’s an idea you keep coming back to after work. Or a problem you know you could solve better.</p>
           <h3 id="hesitation-title">What’s stopping you?</h3>
           <div className="choices" role="group" aria-labelledby="hesitation-title">
-            {hesitations.map(option => (
+            {founderQuestions.map(option => (
               <button key={option.label} type="button" aria-pressed={selected === option}
                 onClick={() => setSelected(option)}>
                 <option.icon size={18} aria-hidden="true" />{option.label}
@@ -192,11 +196,43 @@ export default function LandingPage() {
             ))}
           </div>
           <div className="response" aria-live="polite" aria-atomic="true">
-            <strong>“{selected.thought}”</strong>
+            <strong>{selected.insight ?? `“${selected.thought}”`}</strong>
             <p>{selected.next}</p>
           </div>
         </div>
         <img src="/free-clarity/founder-planning.png" alt="" loading="lazy" />
+      </div>
+    </section>
+
+    <section className="big-myth" id="big-myth" aria-labelledby="myth-title">
+      <div className="wrap">
+        <span className="chapter">The big myth</span>
+        <h2 id="myth-title" lang="hi">नौकरी के लिए सालों की तैयारी। <em>Business के लिए सिर्फ़ एक idea और <span>investment?</span></em></h2>
+        <div className="myth-professions">
+          <img src="/free-clarity/professional-preparation.webp" alt="" loading="lazy" width="2135" height="737" />
+          <ul>
+            <li><strong>Doctors</strong> study and train for years.</li>
+            <li><strong>Engineers</strong> test their designs.</li>
+            <li><strong>Pilots</strong> train in flight simulators.</li>
+          </ul>
+        </div>
+        <div className="myth-lesson">
+          <div>
+            <h3>Why leave business to guesswork?</h3>
+            <p>When you don’t know who will buy or what it costs to deliver, fear of losing money can keep you stuck.</p>
+            <p><strong>Start by understanding your customers, your market and your costs. Learn how to set up your business and how you’ll earn a profit.</strong></p>
+          </div>
+          <figure className="myth-breakdown">
+            <figcaption>Where does a ₹500 sale go?</figcaption>
+            <div className="myth-bar" aria-hidden="true"><span>₹300</span><span>₹100</span><span>₹100</span></div>
+            <ul>
+              <li>₹300 Product</li>
+              <li>₹100 Delivery</li>
+              <li>₹100 Left</li>
+            </ul>
+            <p>That ₹100 still has to cover fixed costs like rent.</p>
+          </figure>
+        </div>
       </div>
     </section>
 
@@ -205,27 +241,19 @@ export default function LandingPage() {
         <img className="prep-photo" src="/free-clarity/customer-conversation.png" alt="" loading="lazy" />
         <div>
           <h2 id="preparation-title">सही शुरुआत के लिए <em>क्या चाहिए?</em></h2>
-          <p className="lead">Before you commit your savings, know what to learn, what to test and when to move ahead.</p>
+          <p className="lead">Your day job can give you a starting point. Think about these three questions.</p>
           <div className="principles">
             <details name="preparation" open>
-              <summary><Lightbulb />The right knowledge<Plus /></summary>
-              <p>Who needs your product, and how will the business work? Connect these six pieces before you commit.</p>
-              <ul className="fundamentals">
-                <li><Users />Customers</li>
-                <li><Target />Market</li>
-                <li><Package />Product</li>
-                <li><Building2 />Structure</li>
-                <li><Wallet />Finance</li>
-                <li><Handshake />Team building</li>
-              </ul>
+              <summary><Lightbulb />What have you noticed?<Plus /></summary>
+              <p>Think of a task colleagues keep asking you to help with. What makes it difficult for them?</p>
             </details>
             <details name="preparation" id="investment">
-              <summary><ClipboardCheck />Practical planning<Plus /></summary>
-              <p>What can you test for ₹0? Start with five customer conversations. Then map out costs, responsibilities and deadlines. If sales reach only half your target, how long will your cash last?</p>
+              <summary><Clock />What time can you spare?<Plus /></summary>
+              <p>If you have two hours on Saturday, one honest conversation may teach you more than a weekend spent designing a logo.</p>
             </details>
             <details name="preparation">
-              <summary><Compass />A clear strategy<Plus /></summary>
-              <p><strong>Build</strong> a small version when buyers show interest. <strong>Scale</strong> when repeat orders are profitable. <strong>Protect your cash</strong> when sales slow down and essential bills are due.</p>
+              <summary><Users />Who could you talk to?<Plus /></summary>
+              <p>Ask someone who faced the problem recently to walk you through the last time it happened. Listen for what they tried and where they got stuck.</p>
             </details>
           </div>
         </div>
@@ -236,29 +264,29 @@ export default function LandingPage() {
       <div className="wrap">
         <div className="why-intro">
           <h2 id="why-title">अभी तो नौकरी है। <em>Why learn business now?</em></h2>
-          <p>A steady salary gives you room to test an idea. Here’s how a teacher could turn one weekend workshop into something bigger.</p>
+          <p>You can explore a business idea while you’re still earning a salary. Imagine a teacher thinking about offering a weekend workshop.</p>
         </div>
         <div className="why-examples">
           <article>
-            <div className="reason-label"><ShieldCheck aria-hidden="true" />Security</div>
-            <h3>Earn from a skill you already have</h3>
-            <p>Try one paid weekend workshop. You’ll find out what parents value while keeping your regular income.</p>
+            <div className="reason-label"><ShieldCheck aria-hidden="true" />Demand</div>
+            <h3>Would parents pay for it?</h3>
+            <p>Parents often ask for help with maths. Would they book a Saturday class on fractions, or do they need help with something else?</p>
           </article>
           <article>
-            <div className="reason-label"><TrendingUp aria-hidden="true" />Wealth</div>
-            <h3>Build something you can sell again</h3>
-            <p>Turn recurring questions into a study guide. Can you price it so every copy earns more than it costs?</p>
+            <div className="reason-label"><TrendingUp aria-hidden="true" />Costs</div>
+            <h3>Would the class be worth running?</h3>
+            <p>Even a full class can leave very little after room hire, materials and the time spent preparing.</p>
           </article>
           <article>
-            <div className="reason-label"><Lightbulb aria-hidden="true" />Opportunity</div>
-            <h3>Find customers beyond your city</h3>
-            <p>From Indore, offer a sample chapter to students across India. See who pays for the full guide through UPI.</p>
+            <div className="reason-label"><Lightbulb aria-hidden="true" />Growth</div>
+            <h3>What would bring families back?</h3>
+            <p>A one-off class might solve the problem. If students need regular practice, a weekly group might make more sense.</p>
           </article>
         </div>
         <div className="session-strip">
           <div>
             <h3>सीखने के लिए नौकरी छोड़ना ज़रूरी नहीं है।</h3>
-            <p>Bring one idea or a problem you’ve noticed to the free 3-hour live online session.</p>
+            <p>Join the free 3-hour session to see which questions are worth exploring while you’re still working.</p>
           </div>
           <a className="button" href={joinUrl}>{cta} <ArrowRight size={19}/></a>
         </div>
@@ -270,39 +298,24 @@ export default function LandingPage() {
         <div className="risk-intro">
           <span className="chapter">Before you invest</span>
           <h2 id="risks-title">मेहनत की कमाई है। <em>कहीं गलत जगह लगा दी तो?</em></h2>
-          <p>Before your first big spend, ask these six questions. They can help you avoid buying stock too early, chasing the wrong customers or selling at a loss.</p>
+          <p>Before you commit your savings, think through these three decisions.</p>
         </div>
         <div className="risk-list">
           {[
             {
-              icon: Lightbulb, topic: "Your idea",
-              risk: "“Idea तो बढ़िया लग रहा है, लेकिन proof कहाँ है?”",
-              check: "Before you build the full product, find out who’ll pay for a trial."
+              icon: Building2, topic: "Company registration",
+              risk: "“क्या मुझे सच में अभी company register करनी होगी?”",
+              check: "Proprietorship or Pvt Ltd? Check what’s required first. Unnecessary setup and filing fees can eat into your capital before your first sale."
             },
             {
-              icon: Target, topic: "Your market",
-              risk: "“कहीं ये problem सिर्फ़ मेरे इलाके में तो नहीं है?”",
-              check: "Your first neighbourhood may love it. Check whether enough buyers elsewhere face the same problem."
+              icon: ClipboardCheck, topic: "Rent",
+              risk: "“अभी से office लेना ज़रूरी है?”",
+              check: "A lease means rent every month, even in a slow one. Could you start in a shared space?"
             },
             {
-              icon: Users, topic: "Your customers",
-              risk: "“सबको बेचने के चक्कर में सही customer छूट गया तो?”",
-              check: "Broad ads can eat up your budget. Start with the people most likely to need your offer today."
-            },
-            {
-              icon: Building2, topic: "Business structure",
-              risk: "“Proprietorship, LLP या Pvt Ltd? मेरे लिए सही क्या है?”",
-              check: "Compare ownership, personal liability and paperwork before you register."
-            },
-            {
-              icon: Wallet, topic: "Finance Management",
-              risk: "“पैसा है तो लगाना आसान है। पर सही जगह कहाँ है?”",
-              check: "A 20% discount on bulk stock sounds good. If it takes three months to sell, can you still cover salaries and rent?"
-            },
-            {
-              icon: TrendingUp, topic: "Pricing & unit economics",
-              risk: "“Price कम रखूँ तो घाटा, बढ़ाऊँ तो customers चले जाएँगे?”",
-              check: "If each order loses ₹10, more sales deepen the loss. What price covers your costs and still works for buyers?"
+              icon: Wallet, topic: "Development",
+              risk: "“App बनवाने पर कितना खर्च करूँ?”",
+              check: "Before paying for an app, could you try taking a few orders over WhatsApp?"
             }
           ].map(({ icon: Icon, topic, risk, check }) => (
             <article key={topic}>
@@ -319,8 +332,8 @@ export default function LandingPage() {
     <section className="curriculum" id="what-youll-learn" aria-labelledby="learning-title">
       <div className="wrap">
         <span className="chapter">WHAT YOU’LL LEARN</span>
-        <h2 id="learning-title" lang="hi">Idea और Skills से Scalable Business तक—<em>क्या सीखेंगे?</em></h2>
-        <p className="learning-intro">A practical 3-hour blueprint covering the 8 building blocks every founder needs:</p>
+        <h2 id="learning-title" lang="hi">Business शुरू करने से पहले <em>क्या समझना ज़रूरी है?</em></h2>
+        <p className="learning-intro">In 3 hours, explore 8 questions that show how a business grows from an everyday problem to repeat sales.</p>
         <div className="pillar-grid">
           {pillars.map(({ icon: Icon, title, decision }) => (
             <article key={title}>
@@ -343,9 +356,9 @@ export default function LandingPage() {
             <span><mark>3 घंटे</mark> दीजिए</span>
           </h2>
           <p className="launch-promise" lang="hi">और शुरू कीजिए अपने startup और business की सही तैयारी।</p>
-          <p className="launch-description">Bring your idea, questions, or a problem you’ve noticed. Leave with a small test you can run this week.</p>
-          <ul className="launch-takeaways" aria-label="Your next-step decisions">
-            {["Who to speak to", "What to offer", "What to test first"].map(item => (
+          <p className="launch-description">Whether you have an idea or you’re still looking for one, come away with a clearer sense of where to begin.</p>
+          <ul className="launch-takeaways" aria-label="What you’ll understand">
+            {["What to learn first", "Why it matters", "What can wait"].map(item => (
               <li key={item}><Check size={16} aria-hidden="true" />{item}</li>
             ))}
           </ul>
@@ -366,9 +379,10 @@ export default function LandingPage() {
         {[
           ["Is the session online?", "Yes. The Startup and Business Clarity Session runs live online for three hours in Hinglish. You can join from anywhere with an internet connection."],
           ["Is the session free?", "Yes. You can register and attend online for free."],
-          ["Do I need a business idea?", "You can explore the session topics with a problem you’ve noticed in everyday life. If you already have an idea, bring it along to assess demand, pricing and costs."],
-          ["I already run a small business. Is this for me?", "Bring a decision you’re facing, such as changing prices or expanding. Use your actual costs and sales to explore what would make that decision worthwhile."],
-          ["Can I join while working full-time?", "Yes. The session covers how to test demand while you’re still employed. Allow three hours to attend live."],
+          ["What will I take away from the session?", "You’ll have a clearer picture of what to learn before you invest. For example, if you’re thinking of building an app, you’ll see why it helps to understand how people solve the problem today and what might make them switch."],
+          ["Do I need a business idea?", "No. A problem you’ve noticed at work or in everyday life is enough. If you have an idea, keep it in mind as we explore the questions a founder needs to ask."],
+          ["I already run a small business. Is this for me?", "Yes. If you’re considering a price change or expansion, the session can help you see how customer demand, costs and growth affect one another."],
+          ["Can I join while working full-time?", "Yes. You can start exploring what it takes to run a business while keeping your job. Set aside three hours to join live."],
           ["How do I register?", "Enter your name, Indian mobile number, email and profession. Select “Send OTP” and enter the code from your SMS to confirm your free registration."],
           ["How will I get the joining link?", "Once the session is scheduled, we’ll send the date, time and joining link to the email address you registered with."]
         ].map(([question, answer]) => (
