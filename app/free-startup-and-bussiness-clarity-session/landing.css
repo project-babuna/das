@@ -448,6 +448,24 @@
 .free-clarity .registration h2 em { display: block; }
 .free-clarity .registration .session-meta { margin: 24px 0 14px; color: white; justify-content: start; flex-wrap: wrap; }
 .free-clarity .registration p { line-height: 1.55; margin: 0; color: #d4deee; }
+.free-clarity .whatsapp-support {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid #ffffff70;
+  border-radius: 50%;
+  background: #08784e;
+  color: white;
+  box-shadow: 0 4px 16px #101d3440;
+}
+.free-clarity .whatsapp-support:hover { background: #066341; }
+.free-clarity .whatsapp-support svg { width: 28px; height: 28px; fill: currentColor; }
+.free-clarity footer { padding-right: calc(64px + max(16px, env(safe-area-inset-right))); }
 .free-clarity .signup-panel {
   border-radius: 20px;
   background: white;

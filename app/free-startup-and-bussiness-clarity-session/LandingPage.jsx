@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowRight, Clock, Radio, Check, Plus, Lightbulb, Wallet, Users, TrendingUp, Target, Layers, Compass, ShieldCheck, Building2, Package, Handshake, ClipboardCheck } from "lucide-react";
+import { whatsappIconPath } from "../components/SocialLinks";
 
 const joinUrl = "#register";
 const cta = "Join our free clarity session";
@@ -381,5 +382,9 @@ export default function LandingPage() {
     </section>
 
     <footer><span>© {new Date().getFullYear()} Startup and Business Clarity Session</span><a href="#top">Back to top ↑</a></footer>
+    <a className="whatsapp-support" href="https://wa.me/919718188166" target="_blank" rel="noopener noreferrer"
+      aria-label="Chat with DreamAndScale on WhatsApp">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={whatsappIconPath} /></svg>
+    </a>
   </main>;
 }
