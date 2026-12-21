@@ -1,11 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowRight, Clock, Radio, Check, Plus, Lightbulb, Wallet, Users, TrendingUp, Target, Layers, Compass, ShieldCheck, Building2, ClipboardCheck } from "lucide-react";
+import localFont from "next/font/local";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Clock, Radio, Check, Lightbulb, Wallet, Users, TrendingUp, Target, Layers, Compass, ShieldCheck, Building2, ClipboardCheck, ListChecks, CircleHelp } from "lucide-react";
 import { whatsappIconPath } from "../components/SocialLinks";
 
+const sessionSans = localFont({
+  src: "./fonts/dm-sans-latin.woff2",
+  weight: "100 1000",
+  variable: "--session-sans",
+  adjustFontFallback: false,
+});
+const sessionHindi = localFont({
+  src: "./fonts/noto-sans-devanagari.woff2",
+  weight: "100 900",
+  variable: "--session-hindi",
+  adjustFontFallback: false,
+});
+const sessionItalic = localFont({
+  src: "./fonts/source-serif-4-italic.woff2",
+  weight: "200 900",
+  style: "italic",
+  variable: "--session-italic",
+  adjustFontFallback: "Times New Roman",
+});
+
 const joinUrl = "#register";
-const cta = "Join our free clarity session";
 
 const pillars = [
   { icon: Lightbulb, title: "Problem & Opportunity", decision: "Which everyday frustrations are worth solving?" },
@@ -41,14 +62,21 @@ const founderQuestions = [
   }
 ];
 
-function Registration() {
+function Registration({ saved, onSaved }) {
   const [phone, setPhone] = useState("");
-  const [saved, setSaved] = useState(false);
+  const panel = useRef(null);
+  const confirmation = useRef(null);
   const [pendingCode, setPendingCode] = useState("");
   const savePending = Boolean(pendingCode);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    // The shorter OTP and confirmation panels can land behind the sticky header.
+    if (phone || saved) panel.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    if (saved) confirmation.current?.focus({ preventScroll: true });
+  }, [phone, saved, savePending]);
 
   useEffect(() => {
     if (!seconds) return;
@@ -70,7 +98,7 @@ function Registration() {
       if (response.status === 204) {
         if (action === "verify") {
           setPendingCode("");
-          setSaved(true);
+          onSaved();
         } else {
           setPhone(String(values.mobile));
           setSeconds(60);
@@ -106,13 +134,17 @@ function Registration() {
   return <section className="registration" id="register" aria-labelledby="register-title" tabIndex={-1}>
     <div className="wrap signup-layout">
       <div>
-        <span className="chapter">Free registration</span>
-        <h2 id="register-title">Reserve your spot <em>in the live session.</em></h2>
+        <span className="chapter">{saved ? "Clarity Session" : "Free registration"}</span>
+        <h2 id="register-title">{saved ? <>See you at the <em>live session.</em></> : <>Reserve your spot <em>in the live session.</em></>}</h2>
         <p className="session-meta"><Radio aria-hidden="true" />Live online · Hinglish <Clock aria-hidden="true" />3 hours</p>
-        <p>Verify your mobile by SMS. We’ll email you the date, time and joining link once the session is scheduled.</p>
+        {!saved && <p>Verify your number by SMS. We’ll email you the date, time and link once the session is scheduled.</p>}
       </div>
-      <div className="signup-panel">
-        {saved ? <div role="status"><h3>Registration confirmed</h3><p>Watch your inbox for the session date, time and joining link once the session is scheduled.</p></div> :
+      <div className="signup-panel" ref={panel}>
+        {saved ? <div className="confirmation" role="status" ref={confirmation} tabIndex={-1}>
+          <Check size={24} aria-hidden="true" />
+          <h3>Registration confirmed</h3>
+          <p>We’ll email you the date, time and joining link once the session is scheduled.</p>
+        </div> :
           <form onSubmit={event => {
             event.preventDefault();
             request(event.currentTarget, phone ? "verify" : "send");
@@ -129,7 +161,7 @@ function Registration() {
               </div>
               {phone && <div className="verification">
                 <h3>{savePending ? "Finish registration" : "Verify your mobile"}</h3>
-                {!savePending && <p role="status">Enter the code sent to +91 {phone}.</p>}
+                {!savePending && <p role="status">Enter the code sent to <strong>+91 {phone}</strong>.</p>}
                 {savePending
                   ? <input type="hidden" name="code" value={pendingCode} />
                   : <label>OTP from your SMS<input autoFocus required name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} /></label>}
@@ -153,38 +185,48 @@ function Registration() {
 
 export default function LandingPage() {
   const [selected, setSelected] = useState(founderQuestions[0]);
-  return <main id="top" className="free-clarity">
+  const [registered, setRegistered] = useState(false);
+  const cta = registered ? "View registration" : "Join our free clarity session";
+  return <main id="top" className={`free-clarity ${sessionSans.variable} ${sessionHindi.variable} ${sessionItalic.variable}`}>
     <header className="header">
       <a className="brand" href="#top">
         <img className="brand-icon" src="/ds-favicon-on-light-180.png" alt="DreamAndScale" width="40" height="40" />
         <span>Startup and Business <strong>Clarity</strong> Session</span>
       </a>
       <nav className="nav" aria-label="Main navigation">
-        <a href="#what-youll-learn">What you’ll learn</a>
-        <a href="#before-you-start">Session details</a>
-        <a href="#faq">FAQs</a>
+        <div className="section-links">
+          <a href="#what-youll-learn"><ListChecks aria-hidden="true" /><span>What you’ll learn</span><span className="mobile-label">Agenda</span></a>
+          <a href="#before-you-start"><Clock aria-hidden="true" /><span>Session details</span><span className="mobile-label">Details</span></a>
+          <a href="#faq"><CircleHelp aria-hidden="true" />FAQs</a>
+          <a className="whatsapp-support" href="https://wa.me/919718188166" target="_blank" rel="noopener noreferrer"
+            aria-label="Chat with DreamAndScale on WhatsApp">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={whatsappIconPath} /></svg>
+          </a>
+        </div>
         <a className="nav-cta" href={joinUrl}>
-          <span>{cta}</span><span className="mobile-label">Join free</span>
-          <ArrowRight size={17}/>
+          <span>{cta}</span><span className="mobile-label">{registered ? "Registered" : "Join free"}</span>
+          {registered ? <Check size={17} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
         </a>
       </nav>
     </header>
 
     <section className="hero" aria-labelledby="hero-title">
-      <div className="hero-photo" role="img" aria-label="Aspiring founder looking toward a mountain summit"/>
+      <div className="hero-photo">
+        <Image src="/free-clarity/founder-summit-red.png" alt="Aspiring founder looking toward a mountain summit" fill priority sizes="(max-width: 760px) 150vw, (max-width: 1000px) 1100px, 90vw" />
+      </div>
       <div className="hero-shade"/>
       <div className="hero-content wrap">
-        <h1 id="hero-title">शुरू करो अपने<br/><em>Startup</em> और <em>Business</em> की<br/><mark>तैयारी!</mark></h1>
-        <p className="hero-sub"><strong>सिर्फ Unique Idea, Big Investment या Experience काफी नहीं।</strong> Who would pay for your idea? What would it cost to deliver? Join this free session to understand why these questions matter and what to learn first.</p>
+        <h1 id="hero-title" lang="hi">शुरू करो अपने<br/><em lang="en">Startup</em>&nbsp;और <em lang="en">Business</em>&nbsp;की<br/><mark>तैयारी!</mark></h1>
+        <p className="hero-sub"><strong lang="hi">सिर्फ Unique Idea, Big Investment या Experience काफी नहीं।</strong> Who would pay for your idea? What would it cost to deliver? Join this free session to understand why these questions matter and what to learn first.</p>
         <a className="button" href={joinUrl}>{cta} <ArrowRight size={21}/></a>
-        <p className="hero-note"><Check size={17}/> Free registration <span>·</span> 3-hour live online session</p>
+        <p className="hero-note"><Clock size={17} aria-hidden="true" /> 3 hours <span>·</span> Live online <span>·</span> Hinglish</p>
       </div>
     </section>
 
     <section className="reflection" id="growth-facts" aria-labelledby="growth-heading">
       <div className="wrap reflection-layout">
         <div id="founder-questions">
-          <h2 id="growth-heading">कभी सोचा है, <em>“अपना business शुरू करूँ?”</em></h2>
+          <h2 id="growth-heading" lang="hi">कभी सोचा है, <em>“अपना business शुरू करूँ?”</em></h2>
           <p>Maybe it’s an idea you keep coming back to after work. Or a problem you know you could solve better.</p>
           <h3 id="hesitation-title">What’s stopping you?</h3>
           <div className="choices" role="group" aria-labelledby="hesitation-title">
@@ -200,7 +242,7 @@ export default function LandingPage() {
             <p>{selected.next}</p>
           </div>
         </div>
-        <img src="/free-clarity/founder-planning.png" alt="" loading="lazy" />
+        <Image src="/free-clarity/founder-planning.png" alt="" width={1536} height={1024} sizes="(max-width: 840px) 100vw, 760px" />
       </div>
     </section>
 
@@ -238,21 +280,21 @@ export default function LandingPage() {
 
     <section className="preparation" id="myths" aria-labelledby="preparation-title">
       <div className="wrap">
-        <img className="prep-photo" src="/free-clarity/customer-conversation.png" alt="" loading="lazy" />
+        <Image className="prep-photo" src="/free-clarity/customer-conversation.png" alt="" width={1536} height={1024} sizes="(max-width: 900px) 100vw, 760px" />
         <div>
-          <h2 id="preparation-title">सही शुरुआत के लिए <em>क्या चाहिए?</em></h2>
+          <h2 id="preparation-title" lang="hi">सही शुरुआत के लिए <em>क्या चाहिए?</em></h2>
           <p className="lead">Your day job can give you a starting point. Think about these three questions.</p>
           <div className="principles">
             <details name="preparation" open>
-              <summary><Lightbulb />What have you noticed?<Plus /></summary>
+              <summary><Lightbulb aria-hidden="true" />What have you noticed?</summary>
               <p>Think of a task colleagues keep asking you to help with. What makes it difficult for them?</p>
             </details>
             <details name="preparation" id="investment">
-              <summary><Clock />What time can you spare?<Plus /></summary>
+              <summary><Clock aria-hidden="true" />What time can you spare?</summary>
               <p>If you have two hours on Saturday, one honest conversation may teach you more than a weekend spent designing a logo.</p>
             </details>
             <details name="preparation">
-              <summary><Users />Who could you talk to?<Plus /></summary>
+              <summary><Users aria-hidden="true" />Who could you talk to?</summary>
               <p>Ask someone who faced the problem recently to walk you through the last time it happened. Listen for what they tried and where they got stuck.</p>
             </details>
           </div>
@@ -263,29 +305,30 @@ export default function LandingPage() {
     <section id="why-learn" className="why-learn" aria-labelledby="why-title">
       <div className="wrap">
         <div className="why-intro">
-          <h2 id="why-title">अभी तो नौकरी है। <em>Why learn business now?</em></h2>
-          <p>You can explore a business idea while you’re still earning a salary. Imagine a teacher thinking about offering a weekend workshop.</p>
+          <h2 id="why-title" lang="hi">नौकरी भी, <em>अपने business की तैयारी भी।</em></h2>
+          <p>A steady salary gives you room to explore an idea at your own pace. Say you enjoy photography and want to shoot products for local shops on weekends.</p>
         </div>
         <div className="why-examples">
           <article>
             <div className="reason-label"><ShieldCheck aria-hidden="true" />Demand</div>
-            <h3>Would parents pay for it?</h3>
-            <p>Parents often ask for help with maths. Would they book a Saturday class on fractions, or do they need help with something else?</p>
+            <h3>Who would book a shoot?</h3>
+            <p>A bakery needs photos for its new menu. Would the owner pay for a Saturday shoot or take the photos on a phone?</p>
           </article>
           <article>
             <div className="reason-label"><TrendingUp aria-hidden="true" />Costs</div>
-            <h3>Would the class be worth running?</h3>
-            <p>Even a full class can leave very little after room hire, materials and the time spent preparing.</p>
+            <h3>Is it worth your weekend?</h3>
+            <p>After travel and equipment rental, does the fee cover the hours you spend shooting and editing?</p>
           </article>
           <article>
             <div className="reason-label"><Lightbulb aria-hidden="true" />Growth</div>
-            <h3>What would bring families back?</h3>
-            <p>A one-off class might solve the problem. If students need regular practice, a weekly group might make more sense.</p>
+            <h3>Would they book you again?</h3>
+            <p>If the bakery launches new flavours every month, could a regular shoot work for both of you?</p>
           </article>
         </div>
         <div className="session-strip">
+          <Image src="/free-clarity/founder-journey.png" alt="" fill sizes="(max-width: 1200px) 100vw, 1180px" />
           <div>
-            <h3>सीखने के लिए नौकरी छोड़ना ज़रूरी नहीं है।</h3>
+            <h3 lang="hi">सीखने के लिए नौकरी छोड़ना ज़रूरी नहीं है।</h3>
             <p>Join the free 3-hour session to see which questions are worth exploring while you’re still working.</p>
           </div>
           <a className="button" href={joinUrl}>{cta} <ArrowRight size={19}/></a>
@@ -297,7 +340,7 @@ export default function LandingPage() {
       <div className="wrap">
         <div className="risk-intro">
           <span className="chapter">Before you invest</span>
-          <h2 id="risks-title">मेहनत की कमाई है। <em>कहीं गलत जगह लगा दी तो?</em></h2>
+          <h2 id="risks-title" lang="hi">मेहनत की कमाई है। <em>कहीं गलत जगह लगा दी तो?</em></h2>
           <p>Before you commit your savings, think through these three decisions.</p>
         </div>
         <div className="risk-list">
@@ -320,7 +363,7 @@ export default function LandingPage() {
           ].map(({ icon: Icon, topic, risk, check }) => (
             <article key={topic}>
               <h3><Icon aria-hidden="true" />{topic}</h3>
-              <strong>{risk}</strong>
+              <strong lang="hi">{risk}</strong>
               <p>{check}</p>
             </article>
           ))}
@@ -366,15 +409,15 @@ export default function LandingPage() {
           <div className="launch-format"><Clock size={18} aria-hidden="true" />3 hours <span aria-hidden="true">·</span> Live online <span aria-hidden="true">·</span> Hinglish</div>
         </div>
         <figure className="launch-visual">
-          <img className="launch-skyline" src="/free-clarity/founder-dreaming-business.png" alt="An aspiring founder planning his business while looking over the city" width="1536" height="1024" loading="lazy" />
+          <Image className="launch-skyline" src="/free-clarity/founder-dreaming-business.png" alt="An aspiring founder planning his business while looking over the city" fill sizes="(max-width: 800px) 100vw, 900px" />
         </figure>
       </div>
     </section>
 
-    <Registration />
+    <Registration saved={registered} onSaved={() => setRegistered(true)} />
 
     <section className="faq wrap" id="faq" aria-labelledby="faq-title">
-      <h2 id="faq-title">Joining the session?<br/><em>कुछ सवाल?</em></h2>
+      <h2 id="faq-title">Joining the session?<br/><em lang="hi">कुछ सवाल?</em></h2>
       <div>
         {[
           ["Is the session online?", "Yes. The Startup and Business Clarity Session runs live online for three hours in Hinglish. You can join from anywhere with an internet connection."],
@@ -387,7 +430,7 @@ export default function LandingPage() {
           ["How will I get the joining link?", "Once the session is scheduled, we’ll send the date, time and joining link to the email address you registered with."]
         ].map(([question, answer]) => (
           <details key={question}>
-            <summary>{question}<Plus aria-hidden="true" /></summary>
+            <summary>{question}</summary>
             <p>{answer}</p>
           </details>
         ))}
@@ -396,9 +439,5 @@ export default function LandingPage() {
     </section>
 
     <footer><span>© {new Date().getFullYear()} Startup and Business Clarity Session</span><a href="#top">Back to top ↑</a></footer>
-    <a className="whatsapp-support" href="https://wa.me/919718188166" target="_blank" rel="noopener noreferrer"
-      aria-label="Chat with DreamAndScale on WhatsApp">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={whatsappIconPath} /></svg>
-    </a>
   </main>;
 }

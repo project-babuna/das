@@ -3,6 +3,11 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: "/free-startup-and-bussiness-clarity-session",
+        destination: "/free-startup-and-business-clarity-session",
+        permanent: true,
+      },
+      {
         source: "/course",
         destination: "/full-program",
         permanent: true,

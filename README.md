@@ -111,7 +111,7 @@ public/
 
 ## Free Startup and Business Clarity Session
 
-The landing page is at `/free-startup-and-bussiness-clarity-session`. Set
+The landing page is at `/free-startup-and-business-clarity-session`. Set
 `TWO_FACTOR_API_KEY` in the server environment and apply
 `database/free_clarity_registrations.sql` to this app’s Supabase database before
 accepting live registrations. This signup is separate from the paid checkout.
