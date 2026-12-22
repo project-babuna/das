@@ -1,9 +1,25 @@
 import { NextResponse } from "next/server";
+import { FREE_CLARITY_CAPTCHA_ACTION } from "@/lib/freeClarityCaptcha";
 import { getClientIp, rateLimit } from "@/lib/rateLimit";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabaseAdmin";
 
 function reply(status) {
   return new NextResponse(null, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+async function verifyCaptcha(token, secret, hostname) {
+  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    body: new URLSearchParams({ secret, response: token }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("CAPTCHA verification unavailable");
+  const result = await response.json();
+  if (result["error-codes"]?.includes("internal-error")) {
+    throw new Error("CAPTCHA verification unavailable");
+  }
+  return result.success === true && result.action === FREE_CLARITY_CAPTCHA_ACTION && result.hostname === hostname;
 }
 
 export async function POST(request) {
@@ -12,7 +28,7 @@ export async function POST(request) {
   let body;
   try {
     const raw = await request.text();
-    if (raw.length > 2048) return reply(413);
+    if (raw.length > 8192) return reply(413);
     body = JSON.parse(raw);
   } catch {
     return reply(400);
@@ -34,9 +50,14 @@ export async function POST(request) {
     windowMs: 600000,
   }).allowed) return reply(429);
 
-  if (!isSupabaseConfigured()) return reply(503);
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  if (!secret || !isSupabaseConfigured()) return reply(503);
+
+  const token = field("captchaToken");
+  if (!token || token.length > 2048) return reply(403);
 
   try {
+    if (!await verifyCaptcha(token, secret, new URL(request.url).hostname)) return reply(403);
     const { error } = await supabaseAdmin.rpc("save_free_clarity_lead", {
       p_phone: "+91" + phone,
       p_name: name,

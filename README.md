@@ -117,6 +117,13 @@ registration form, even if you previously ran the migration. The form validates
 the submitted details and saves the registration in `leads` without sending
 an SMS. New registrations have no mobile verification timestamp.
 
+Create a Managed widget in the [Cloudflare Turnstile dashboard](https://dash.cloudflare.com/?to=/:account/turnstile).
+Allow the hostnames that serve the form, including `www.dreamandscale.com`.
+Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and the server-only `TURNSTILE_SECRET_KEY`
+in the deployment environment before building. Use the same names in `.env.local`
+for local development with a widget that allows your local hostname. The app
+rejects submissions without a valid Turnstile token for the form and hostname.
+
 After the deployment is live and the previous deployment has stopped accepting
 registrations, apply `database/drop_legacy_free_clarity_registrations.sql`.
 It transfers any legacy registrations, verifies the transfer, and drops the old

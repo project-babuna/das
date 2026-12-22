@@ -2,10 +2,14 @@
 
 import localFont from "next/font/local";
 import Image from "next/image";
+import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Clock, Radio, Check, Lightbulb, Wallet, Users, TrendingUp, Target, Layers, Compass, ShieldCheck, Building2, ClipboardCheck, ListChecks, CircleHelp, Download, ArrowUpRight } from "lucide-react";
 import { whatsappIconPath } from "../components/SocialLinks";
 import { absoluteUrl } from "@/lib/seo";
+import { FREE_CLARITY_CAPTCHA_ACTION } from "@/lib/freeClarityCaptcha";
+
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
 
 const sessionSans = localFont({
   src: "./fonts/dm-sans-latin.woff2",
@@ -105,6 +109,11 @@ function SaleExample() {
 
 function Registration({ saved, onSaved }) {
   const confirmation = useRef(null);
+  const captchaContainer = useRef(null);
+  const captchaWidget = useRef(null);
+  const [captchaReady, setCaptchaReady] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaError, setCaptchaError] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -112,9 +121,56 @@ function Registration({ saved, onSaved }) {
     if (saved) confirmation.current?.focus();
   }, [saved]);
 
+  useEffect(() => {
+    if (!captchaReady || saved || !captchaContainer.current) return;
+    const container = captchaContainer.current;
+    const turnstile = window.turnstile;
+    if (!turnstile) {
+      setCaptchaError("The security check couldn’t load. Refresh the page to try again.");
+      return;
+    }
+
+    let size;
+    function renderWidget() {
+      const nextSize = container.clientWidth < 300 ? "compact" : "normal";
+      if (size === nextSize) return;
+      size = nextSize;
+      if (captchaWidget.current != null) turnstile.remove(captchaWidget.current);
+      captchaWidget.current = null;
+      setCaptchaToken("");
+      setCaptchaError("");
+      try {
+        captchaWidget.current = turnstile.render(container, {
+          sitekey: turnstileSiteKey,
+          action: FREE_CLARITY_CAPTCHA_ACTION,
+          size,
+          theme: "light",
+          "response-field": false,
+          callback: token => { setCaptchaToken(token); setCaptchaError(""); },
+          "expired-callback": () => setCaptchaToken(""),
+          "error-callback": () => {
+            setCaptchaToken("");
+            setCaptchaError("The security check couldn’t finish. Wait a moment or refresh the page to retry.");
+          },
+        });
+      } catch {
+        setCaptchaError("The security check couldn’t load. Refresh the page to try again.");
+      }
+    }
+
+    renderWidget();
+    const observer = new ResizeObserver(renderWidget);
+    observer.observe(container);
+    return () => {
+      observer.disconnect();
+      if (captchaWidget.current != null) turnstile.remove(captchaWidget.current);
+      captchaWidget.current = null;
+    };
+  }, [captchaReady, saved]);
+
   async function register(event) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !captchaToken) return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
     setMessage("");
@@ -122,10 +178,13 @@ function Registration({ saved, onSaved }) {
       const response = await fetch("/api/free-clarity-registration", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, captchaToken }),
       });
       if (response.status === 204) {
         onSaved();
+        return;
+      } else if (response.status === 403) {
+        setMessage("The security check expired or failed. Complete the new check and try again.");
       } else if (response.status === 429) {
         setMessage("Too many requests. Please wait and try again later.");
       } else if (response.status === 422) {
@@ -138,6 +197,8 @@ function Registration({ saved, onSaved }) {
     } finally {
       setBusy(false);
     }
+    setCaptchaToken("");
+    if (captchaWidget.current != null) window.turnstile.reset(captchaWidget.current);
   }
 
   return <section className="registration" id="register" aria-labelledby="register-title" tabIndex={-1}>
@@ -173,8 +234,21 @@ function Registration({ saved, onSaved }) {
                   {["Working professional", "Student", "Business owner", "Freelancer", "Aspiring founder", "Homemaker"].map(role => <option key={role} value={role} />)}
                 </datalist>
               </div>
+              {turnstileSiteKey ? (
+                <div className="registration-captcha">
+                  <Script
+                    src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+                    strategy="lazyOnload"
+                    onReady={() => setCaptchaReady(true)}
+                    onError={() => setCaptchaError("The security check couldn’t load. Refresh the page to try again.")}
+                  />
+                  <div ref={captchaContainer} />
+                  {!captchaReady && !captchaError && <p role="status">Loading security check…</p>}
+                  {captchaError && <p role="alert">{captchaError}</p>}
+                </div>
+              ) : <p role="alert">Registration is temporarily unavailable. Please check back shortly.</p>}
               {message && <p role="alert">{message}</p>}
-              <button className="button" type="submit">
+              <button className="button" type="submit" disabled={!captchaToken || busy}>
                 {busy ? "Registering…" : "Register for free"} <ArrowRight size={19}/>
               </button>
             </fieldset>

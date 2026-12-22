@@ -875,6 +875,8 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .free-clarity .confirmation:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 8px; }
 .free-clarity .signup-panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .free-clarity .signup-fields { display: grid; gap: 16px; }
+.free-clarity .registration-captcha { margin-top: 18px; }
+.free-clarity .registration-captcha p { margin-bottom: 0; }
 .free-clarity .signup-panel label { display: grid; gap: 6px; font-size: .9375rem; font-weight: var(--label-weight); min-width: 0; }
 .free-clarity .signup-panel input {
   color: var(--ink);
