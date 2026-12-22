@@ -873,10 +873,8 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .free-clarity .invite-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .free-clarity .confirmation > svg { display: block; padding: 10px; width: 46px; height: 46px; margin-bottom: 18px; border-radius: 50%; color: var(--action); background: var(--mist); }
 .free-clarity .confirmation:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 8px; }
-.free-clarity .verification strong { white-space: nowrap; color: var(--ink); }
-.free-clarity .verification h3 { margin: 0; }
 .free-clarity .signup-panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.free-clarity .signup-fields:not([hidden]), .free-clarity .verification { display: grid; gap: 16px; }
+.free-clarity .signup-fields { display: grid; gap: 16px; }
 .free-clarity .signup-panel label { display: grid; gap: 6px; font-size: .9375rem; font-weight: var(--label-weight); min-width: 0; }
 .free-clarity .signup-panel input {
   color: var(--ink);
@@ -904,10 +902,7 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .free-clarity .signup-panel .button { width: 100%; margin-top: 22px; }
 .free-clarity .signup-panel button:disabled { opacity: .65; cursor: default; }
 .free-clarity .signup-panel [role=alert] { margin-top: 14px; color: #ae1431; }
-.free-clarity .otp-actions { display: flex; justify-content: space-between; flex-wrap: wrap; }
-.free-clarity .otp-actions button { min-height: 44px; background: transparent; color: var(--accent); font-size: .9375rem; font-weight: var(--label-weight); padding: 8px 0; }
-.free-clarity :is(.mobile-input, .verification) input { font-variant-numeric: tabular-nums; }
-.free-clarity .verification input { letter-spacing: .25em; font-size: 1.375rem; }
+.free-clarity .mobile-input input { font-variant-numeric: tabular-nums; }
 @media(max-width: 800px) {
   .free-clarity .signup-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .free-clarity .registration { padding-block: 26px; }

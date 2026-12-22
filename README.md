@@ -111,17 +111,17 @@ public/
 
 ## Free Startup and Business Clarity Session
 
-The landing page is at `/free-startup-and-business-clarity-session`. Set
-`TWO_FACTOR_API_KEY` in the server environment and apply
-`database/free_clarity_leads.sql` to this app’s Supabase database. The app can
-continue using the legacy table until the migration is applied. 2Factor sends and verifies the mobile OTP. The app then saves verified
-registrations in `leads` and marks them with `free_clarity_verified_at`.
+The landing page is at `/free-startup-and-business-clarity-session`. Apply the
+updated `database/free_clarity_leads.sql` in Supabase before deploying the
+registration form, even if you previously ran the migration. The form validates
+the submitted details and saves the registration in `leads` without sending
+an SMS. New registrations have no mobile verification timestamp.
 
 After the deployment is live and the previous deployment has stopped accepting
 registrations, apply `database/drop_legacy_free_clarity_registrations.sql`.
 It transfers any legacy registrations, verifies the transfer, and drops the old
-table in the same transaction. The first and last registration timestamps are
-preserved when a mobile number is already in the Free Clarity lead list.
+table in the same transaction. It preserves the first signup and latest mobile
+verification timestamps for each mobile number.
 
 Open `/admin` and select **Free Clarity** to review these registrations. The dashboard
 includes the total signup count, name, email, mobile, profession, registration time,
@@ -130,6 +130,6 @@ registration date, sort the records, or export the filtered results as CSV. Free
 registrations also appear under **Leads**. Paid checkout and payment reminders
 exclude these registrations.
 
-When a free session is scheduled, use the verified registration list in **Free
+When a free session is scheduled, use the registration list in **Free
 Clarity** to email attendees the date, time and joining link. The signup does
 not send an email automatically. Dashboard dates and date filters use IST.

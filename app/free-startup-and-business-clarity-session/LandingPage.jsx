@@ -104,66 +104,34 @@ function SaleExample() {
 }
 
 function Registration({ saved, onSaved }) {
-  const [phone, setPhone] = useState("");
-  const panel = useRef(null);
   const confirmation = useRef(null);
-  const [pendingCode, setPendingCode] = useState("");
-  const savePending = Boolean(pendingCode);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
-    // The shorter OTP and confirmation panels can land behind the sticky header.
-    if (phone || saved) panel.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
-    if (saved) confirmation.current?.focus({ preventScroll: true });
-  }, [phone, saved, savePending]);
+    if (saved) confirmation.current?.focus();
+  }, [saved]);
 
-  useEffect(() => {
-    if (!seconds) return;
-    const timer = setTimeout(() => setSeconds(seconds - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [seconds]);
-
-  async function request(form, action) {
+  async function register(event) {
+    event.preventDefault();
     if (busy) return;
-    const values = Object.fromEntries(new FormData(form));
+    const values = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
     setMessage("");
     try {
       const response = await fetch("/api/free-clarity-registration", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, action }),
+        body: JSON.stringify(values),
       });
       if (response.status === 204) {
-        if (action === "verify") {
-          setPendingCode("");
-          onSaved();
-        } else {
-          setPhone(String(values.mobile));
-          setSeconds(60);
-          const input = form.elements.namedItem("code");
-          if (input instanceof HTMLInputElement) input.value = "";
-        }
-      } else if (response.status === 403) {
-        setMessage("That code is incorrect or expired. Check the SMS or request a new OTP.");
-      } else if (response.status === 409) {
-        setPhone("");
-        setPendingCode("");
-        setMessage("Your verification session expired. Request a new code to continue.");
+        onSaved();
       } else if (response.status === 429) {
         setMessage("Too many requests. Please wait and try again later.");
       } else if (response.status === 422) {
         setMessage("Please check your details and try again.");
-      } else if (action === "verify" && response.status === 503 &&
-        (await response.json().catch(() => null))?.code === "registration_save_pending") {
-        setPendingCode(String(values.code));
-        setMessage("Your mobile is verified. We couldn’t save your registration yet. Select Retry saving to try again.");
       } else {
-        setMessage(action === "verify"
-          ? "We couldn’t confirm your registration. Please try again."
-          : "We couldn’t send a verification code. Please try again.");
+        setMessage("We couldn’t save your registration. Please try again.");
       }
     } catch {
       setMessage("Couldn’t reach the registration service. Check your connection and try again.");
@@ -178,9 +146,9 @@ function Registration({ saved, onSaved }) {
         <span className="chapter">{saved ? "Clarity Session" : "Free registration"}</span>
         <h2 id="register-title">{saved ? <>See you at the <em>live session.</em></> : <>Register for the <em>next live session.</em></>}</h2>
         <p className="session-meta"><Radio aria-hidden="true" />Live online · Hinglish <Clock aria-hidden="true" />3 hours</p>
-        {!saved && <p>We schedule sessions based on sign-ups. Verify your mobile by SMS to register. We’ll email the date, time and joining link once confirmed.</p>}
+        {!saved && <p>We schedule sessions based on sign-ups. We’ll email the date, time and joining link once confirmed.</p>}
       </div>
-      <div className="signup-panel" ref={panel}>
+      <div className="signup-panel">
         {saved ? <div className="confirmation" role="status" ref={confirmation} tabIndex={-1}>
           <Check size={24} aria-hidden="true" />
           <h3>Registration confirmed</h3>
@@ -194,12 +162,9 @@ function Registration({ saved, onSaved }) {
             Invite a friend on WhatsApp
           </a>
         </div> :
-          <form onSubmit={event => {
-            event.preventDefault();
-            request(event.currentTarget, phone ? "verify" : "send");
-          }}>
+          <form onSubmit={register}>
             <fieldset disabled={busy}>
-              <div className="signup-fields" hidden={!!phone}>
+              <div className="signup-fields">
                 <label>Full name<input required name="name" autoComplete="name" maxLength={100} pattern=".*\S.*" /></label>
                 <label>Mobile number<span className="mobile-input"><span>+91</span><input required name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" title="Enter a 10-digit Indian mobile number" maxLength={10} /></span></label>
                 <label>Email address<input required name="email" type="email" autoComplete="email" maxLength={254} pattern=".+@.+[.].+" /></label>
@@ -208,22 +173,9 @@ function Registration({ saved, onSaved }) {
                   {["Working professional", "Student", "Business owner", "Freelancer", "Aspiring founder", "Homemaker"].map(role => <option key={role} value={role} />)}
                 </datalist>
               </div>
-              {phone && <div className="verification">
-                <h3>{savePending ? "Finish registration" : "Verify your mobile"}</h3>
-                {!savePending && <p role="status">Enter the code sent to <strong>+91 {phone}</strong>.</p>}
-                {savePending
-                  ? <input type="hidden" name="code" value={pendingCode} />
-                  : <label>OTP from your SMS<input autoFocus required name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{4,6}" maxLength={6} /></label>}
-                {!savePending && <div className="otp-actions">
-                  <button type="button" onClick={() => { setPhone(""); setMessage(""); }}>Edit details</button>
-                  <button type="button" disabled={seconds > 0} onClick={event => request(event.currentTarget.form, "send")}>
-                    {seconds ? "Resend in " + seconds + "s" : "Resend OTP"}
-                  </button>
-                </div>}
-              </div>}
               {message && <p role="alert">{message}</p>}
               <button className="button" type="submit">
-                {busy ? "Please wait…" : savePending ? "Retry saving" : phone ? "Verify and register" : "Send OTP"} <ArrowRight size={19}/>
+                {busy ? "Registering…" : "Register for free"} <ArrowRight size={19}/>
               </button>
             </fieldset>
           </form>}
@@ -481,7 +433,7 @@ export default function LandingPage() {
           ["Do I need a business idea?", "No. A problem you’ve noticed at work or in everyday life is enough. If you have an idea, keep it in mind as we explore the questions a founder needs to ask."],
           ["I already run a small business. Is this for me?", "Yes. If you’re considering a price change or expansion, the session can help you see how customer demand, costs and growth affect one another."],
           ["Can I join while working full-time?", "Yes. You can start exploring what it takes to run a business while keeping your job. Set aside three hours to join live."],
-          ["How do I register?", "Enter your name, Indian mobile number, email and profession. Select “Send OTP” and enter the code from your SMS to confirm your free registration."],
+          ["How do I register?", "Enter your name, Indian mobile number, email and profession. Select “Register for free” to submit your details."],
         ].map(([question, answer]) => (
           <details key={question}>
             <summary>{question}</summary>

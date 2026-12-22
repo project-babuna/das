@@ -168,6 +168,16 @@ async function getOverview() {
     }
   };
 
+  const getFreeClarityCount = async () => {
+    const query = () => supabaseAdmin.from("leads").select("id", { count: "exact", head: true });
+    let result = await query().eq("is_free_clarity", true);
+    if (isMissingFreeClarityColumn(result.error)) {
+      result = await query().not("free_clarity_verified_at", "is", null);
+    }
+    if (isMissingFreeClarityColumn(result.error)) return optionalCount("free_clarity_registrations", null);
+    return result.error ? null : result.count;
+  };
+
   const [totalLeads, paidLeads, totalPayments, newQueries, totalMentors, totalEmails, totalFreeClarity] = await Promise.all([
     count("leads"),
     count("leads", "payment_status", "success"),
@@ -175,11 +185,7 @@ async function getOverview() {
     count("queries", "status", "new"),
     optionalCount("mentor_applications"),
     optionalCount("email_logs"),
-    supabaseAdmin.from("leads").select("id", { count: "exact", head: true })
-      .not("free_clarity_verified_at", "is", null)
-      .then(({ error, count }) => isMissingFreeClarityColumn(error)
-        ? optionalCount("free_clarity_registrations", null)
-        : error ? null : count),
+    getFreeClarityCount(),
   ]);
 
   return { totalLeads, paidLeads, totalPayments, newQueries, totalMentors, totalEmails, totalFreeClarity };
@@ -195,7 +201,7 @@ async function findRelatedLeadIds(search) {
   return (data || []).map((row) => row.id).filter(Boolean);
 }
 
-function applyFilters(query, resource, params, paymentLeadIds, legacySchema) {
+function applyFilters(query, resource, params, paymentLeadIds, legacySchema, useVerifiedColumn) {
   const config = resources[resource];
   const search = cleanFilter(params.get("search"), 120);
   const status = cleanFilter(params.get("status"));
@@ -218,20 +224,23 @@ function applyFilters(query, resource, params, paymentLeadIds, legacySchema) {
   }
 
   if (status && status !== "all" && resource !== "free_clarity") query = query.eq("status", status);
+  const filterFreeClarity = (query, isFree) => useVerifiedColumn
+    ? isFree ? query.not("free_clarity_verified_at", "is", null) : query.is("free_clarity_verified_at", null)
+    : query.eq("is_free_clarity", isFree);
   if (resource === "free_clarity" || (resource === "leads" && program === "free_clarity")) {
-    if (!legacySchema) query = query.not("free_clarity_verified_at", "is", null);
+    if (!legacySchema) query = filterFreeClarity(query, true);
   } else if (program && program !== "all" && resource === "leads") {
     query = query.eq("interest", program);
-    if (!legacySchema) query = query.is("free_clarity_verified_at", null);
+    if (!legacySchema) query = filterFreeClarity(query, false);
   }
   if (program && program !== "all" && resource === "payments") query = query.eq("program_id", program);
   if (program && program !== "all" && resource === "emails") query = query.eq("program_id", program);
   if (paymentStatus && paymentStatus !== "all" && resource === "leads") {
     if (paymentStatus === "not_required") {
-      if (!legacySchema) query = query.not("free_clarity_verified_at", "is", null);
+      if (!legacySchema) query = filterFreeClarity(query, true);
     } else {
       query = query.eq("payment_status", paymentStatus);
-      if (!legacySchema) query = query.is("free_clarity_verified_at", null);
+      if (!legacySchema) query = filterFreeClarity(query, false);
     }
   }
   if (category && category !== "all" && resource === "queries") {
@@ -273,14 +282,14 @@ function sanitizeRow(resource, row) {
       email: row.email,
       phone: row.phone,
       role: row.role,
-      interest: row.free_clarity_verified_at ? "free_clarity" : row.interest,
+      interest: (row.is_free_clarity || row.free_clarity_verified_at) ? "free_clarity" : row.interest,
       message: row.message,
       source_page: row.source_page,
       utm_source: row.utm_source,
       utm_medium: row.utm_medium,
       utm_campaign: row.utm_campaign,
       status: row.status,
-      payment_status: row.free_clarity_verified_at ? "not_required" : row.payment_status,
+      payment_status: (row.is_free_clarity || row.free_clarity_verified_at) ? "not_required" : row.payment_status,
       created_at: row.created_at,
     };
   }
@@ -407,7 +416,7 @@ async function attachLeadDetails(rows) {
   }));
 }
 
-async function getRows(resource, params, isExport, legacySchema = false) {
+async function getRows(resource, params, isExport, legacySchema = false, useVerifiedColumn = false) {
   const config = resources[resource];
   const search = cleanFilter(params.get("search"), 120);
   const paymentLeadIds = ["payments", "emails"].includes(resource)
@@ -428,7 +437,7 @@ async function getRows(resource, params, isExport, legacySchema = false) {
   let query = isExport
     ? supabaseAdmin.from(table).select("*")
     : supabaseAdmin.from(table).select("*", { count: "exact" });
-  query = applyFilters(query, resource, params, paymentLeadIds, legacySchema);
+  query = applyFilters(query, resource, params, paymentLeadIds, legacySchema, useVerifiedColumn);
   const freeClaritySortColumns = { profession: "role", verified_at: "free_clarity_verified_at" };
   const sortColumn = resource === "free_clarity" && !legacySchema ? freeClaritySortColumns[sortBy] ?? sortBy : sortBy;
   query = query.order(sortColumn, { ascending, nullsFirst: false });
@@ -441,7 +450,10 @@ async function getRows(resource, params, isExport, legacySchema = false) {
   }
 
   const { data, error, count } = await query;
-  if (!legacySchema && isMissingFreeClarityColumn(error)) return getRows(resource, params, isExport, true);
+  if (!legacySchema && isMissingFreeClarityColumn(error)) {
+    if (!useVerifiedColumn) return getRows(resource, params, isExport, false, true);
+    return getRows(resource, params, isExport, true);
+  }
   if (error) throw error;
 
   let hydrated = ["payments", "emails"].includes(resource)

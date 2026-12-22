@@ -43,9 +43,10 @@ export async function GET(request) {
       .neq("status", "paid")
       .order("created_at", { ascending: false })
       .limit(CANDIDATE_LIMIT);
-    let { data: candidates, error } = await candidateQuery().is("free_clarity_verified_at", null);
+    let { data: candidates, error } = await candidateQuery().eq("is_free_clarity", false);
     if (isMissingFreeClarityColumn(error)) {
-      ({ data: candidates, error } = await candidateQuery());
+      ({ data: candidates, error } = await candidateQuery().is("free_clarity_verified_at", null));
+      if (isMissingFreeClarityColumn(error)) ({ data: candidates, error } = await candidateQuery());
     }
 
     if (error) throw error;

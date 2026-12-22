@@ -73,7 +73,7 @@ export async function POST(request) {
       );
     }
 
-    if (lead.free_clarity_verified_at) {
+    if (lead.is_free_clarity || lead.free_clarity_verified_at) {
       return NextResponse.json(
         { success: false, message: "This registration does not require payment." },
         { status: 400 }

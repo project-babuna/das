@@ -518,7 +518,7 @@ export default function AdminDashboard() {
               <p className={styles.kicker}>Operations dashboard</p>
               <h1>{resource === "free_clarity" ? "Free Clarity registrations" : resourceLabels[resource]}</h1>
               <p>{resource === "free_clarity"
-                ? "Mobile-verified signups for the free Startup and Business Clarity Session. Dates and filters use India Standard Time (IST)."
+                ? "Signups for the free Startup and Business Clarity Session. Dates and filters use India Standard Time (IST)."
                 : "Review, filter, and export DreamAndScale customer records."}</p>
             </div>
             <div className={styles.headerActions}>
@@ -709,7 +709,7 @@ export default function AdminDashboard() {
                           <td><span>{row.email || "—"}</span><small>{row.mobile || "—"}</small></td>
                           <td>{row.profession || "—"}</td>
                           <td>{formatDate(row.created_at, "Asia/Kolkata")}</td>
-                          <td>{formatDate(row.verified_at, "Asia/Kolkata")}</td>
+                          <td>{row.verified_at ? formatDate(row.verified_at, "Asia/Kolkata") : "Unverified"}</td>
                         </>
                       )}
                       {resource === "leads" && (
