@@ -4,10 +4,11 @@ import localFont from "next/font/local";
 import Image from "next/image";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Clock, Radio, Check, Lightbulb, Wallet, Users, TrendingUp, Target, Layers, Compass, ShieldCheck, Building2, ClipboardCheck, ListChecks, CircleHelp, ArrowUpRight } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock, Radio, Check, Lightbulb, Wallet, Users, TrendingUp, Target, Layers, Compass, ShieldCheck, Building2, ClipboardCheck, ListChecks, CircleHelp, ArrowUpRight, Sparkles, MessageCircle } from "lucide-react";
 import { whatsappIconPath } from "../components/SocialLinks";
 import { absoluteUrl } from "@/lib/seo";
 import { FREE_CLARITY_CAPTCHA_ACTION } from "@/lib/freeClarityCaptcha";
+import { getFreeClaritySession, sessionFormat } from "./session";
 
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
 
@@ -32,7 +33,6 @@ const sessionItalic = localFont({
 });
 
 const joinUrl = "#register";
-const inviteText = `Want to join me for DreamAndScale’s free 3-hour online session in Hinglish? It covers what to check before spending money on a business idea. They’ll email the date once it’s scheduled. ${absoluteUrl("/free-startup-and-business-clarity-session")}`;
 
 const pillars = [
   { icon: Lightbulb, title: "Problem & Opportunity", decision: "Which everyday frustrations are worth solving?" },
@@ -106,7 +106,8 @@ function SaleExample() {
   );
 }
 
-function Registration({ saved, onSaved }) {
+function Registration({ session, saved, onSaved, onScheduleChange }) {
+  const inviteText = `Want to join me for DreamAndScale’s free business workshop on ${session.label}? It’s live online in Hinglish, with a 2½-hour workshop and 30 minutes of live Q&A. ${absoluteUrl("/free-startup-and-business-clarity-session")}`;
   const confirmation = useRef(null);
   const captchaContainer = useRef(null);
   const captchaWidget = useRef(null);
@@ -177,11 +178,15 @@ function Registration({ saved, onSaved }) {
       const response = await fetch("/api/free-clarity-registration", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, captchaToken }),
+        body: JSON.stringify({ ...values, sessionStartsAt: session.startsAt, captchaToken }),
       });
       if (response.status === 204) {
-        onSaved();
+        onSaved(session);
         return;
+      } else if (response.status === 409) {
+        const { session: currentSession } = await response.json();
+        onScheduleChange(currentSession);
+        setMessage("Registration has moved to the next Sunday. Check the new date and submit again to register.");
       } else if (response.status === 403) {
         setMessage("The security check expired or failed. Complete the new check and try again.");
       } else if (response.status === 429) {
@@ -205,14 +210,15 @@ function Registration({ saved, onSaved }) {
       <div>
         <span className="chapter">{saved ? "Clarity Session" : "Free registration"}</span>
         <h2 id="register-title">{saved ? <>See you at the <em>live session.</em></> : <>Register for the <em>next live session.</em></>}</h2>
-        <p className="session-meta"><Radio aria-hidden="true" />Live online · Hinglish <Clock aria-hidden="true" />3 hours</p>
-        {!saved && <p>We schedule sessions based on sign-ups. We’ll email the date, time and joining link once confirmed.</p>}
+        <p className="session-meta"><CalendarDays aria-hidden="true" /><time dateTime={session.startsAt}>{session.label}</time></p>
+        <p className="registration-format">{sessionFormat} · Live online in Hinglish</p>
+        {!saved && <p>We’ll email you the joining link before the session.</p>}
       </div>
       <div className="signup-panel">
         {saved ? <div className="confirmation" role="status" ref={confirmation} tabIndex={-1}>
           <Check size={24} aria-hidden="true" />
           <h3>Registration confirmed</h3>
-          <p>We’ll email you the date, time and joining link once the session is scheduled.</p>
+          <p>You’re registered for <time dateTime={session.startsAt}>{session.label}</time>. We’ll email you the joining link before the session.</p>
           <a className="invite-link" href={`https://wa.me/?text=${encodeURIComponent(inviteText)}`} target="_blank" rel="noopener noreferrer">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d={whatsappIconPath} /></svg>
             Invite a friend on WhatsApp
@@ -253,9 +259,26 @@ function Registration({ saved, onSaved }) {
   </section>;
 }
 
-export default function LandingPage() {
+export default function LandingPage({ initialSession }) {
+  const [session, setSession] = useState(initialSession);
+  const [registeredSession, setRegisteredSession] = useState(null);
+  useEffect(() => {
+    let timer;
+    const refresh = () => {
+      clearTimeout(timer);
+      const current = getFreeClaritySession();
+      setSession(current);
+      timer = setTimeout(refresh, Math.max(0, current.rolloverAt - Date.now()));
+    };
+    timer = setTimeout(refresh, Math.max(0, initialSession.rolloverAt - Date.now()));
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [initialSession.rolloverAt]);
   const [selected, setSelected] = useState(founderQuestions[0]);
-  const [registered, setRegistered] = useState(false);
+  const registered = Boolean(registeredSession);
   const cta = registered ? "View registration" : "Register for free";
   return <main id="top" className={`free-clarity ${sessionSans.variable} ${sessionHindi.variable} ${sessionItalic.variable}`}>
     <header className="header">
@@ -286,13 +309,18 @@ export default function LandingPage() {
       </div>
       <div className="hero-shade"/>
       <div className="hero-content wrap">
+        {session.newYearEdition && <p className="new-year-edition"><Sparkles size={16} aria-hidden="true" /> New Year Edition</p>}
         <h1 id="hero-title" lang="hi">शुरू करो अपने<br/><em lang="en">Startup</em>&nbsp;और <em lang="en">Business</em>&nbsp;की<br/><mark>तैयारी!</mark></h1>
         <p className="hero-sub"><strong lang="hi">सिर्फ Unique Idea, Big Investment या Experience काफी नहीं।</strong> Thinking of starting a business alongside your job? Join DreamAndScale’s free session to explore who might pay, which costs matter and what to test first.</p>
         <div className="session-actions">
           <a className="button" href={joinUrl}>{cta} <ArrowRight size={21} aria-hidden="true" /></a>
           <a className="agenda-link" href="#what-youll-learn">View agenda</a>
         </div>
-        <p className="hero-note"><Clock size={17} aria-hidden="true" /> 3 hours <span>·</span> Live online <span>·</span> Hinglish</p>
+        <div className="hero-session-details">
+          <p className="hero-note"><CalendarDays size={17} aria-hidden="true" /><time dateTime={session.startsAt}>{session.label}</time></p>
+          <p className="hero-note"><Clock size={17} aria-hidden="true" />{sessionFormat}</p>
+          <p className="hero-note"><Radio size={17} aria-hidden="true" />Live online · Hinglish</p>
+        </div>
       </div>
     </section>
 
@@ -404,7 +432,7 @@ export default function LandingPage() {
           <Image src="/free-clarity/founder-journey.png" alt="" fill sizes="(max-width: 1200px) 100vw, 1180px" />
           <div>
             <h3 lang="hi">सीखने के लिए नौकरी छोड़ना ज़रूरी नहीं है।</h3>
-            <p>Join the free 3-hour session to see which questions are worth exploring while you’re still working.</p>
+            <p>Join the free workshop to see which questions are worth exploring while you’re still working.</p>
           </div>
           <a className="button" href={joinUrl}>{cta} <ArrowRight size={19}/></a>
         </div>
@@ -451,7 +479,7 @@ export default function LandingPage() {
       <div className="wrap">
         <span className="chapter">WHAT YOU’LL LEARN</span>
         <h2 id="learning-title" lang="hi">Business शुरू करने से पहले <em>क्या समझना ज़रूरी है?</em></h2>
-        <p className="learning-intro">In three hours, follow eight decisions from spotting a problem to getting repeat orders. Which one matters most for your idea right now?</p>
+        <p className="learning-intro">In the 2½-hour workshop, explore eight decisions founders face, from spotting a problem to getting repeat orders. Which one matters most for your idea right now?</p>
         <div className="pillar-grid">
           {pillars.map(({ icon: Icon, title, decision }) => (
             <article key={title}>
@@ -461,14 +489,21 @@ export default function LandingPage() {
             </article>
           ))}
         </div>
+        <aside className="session-qa" aria-labelledby="session-qa-title">
+          <MessageCircle size={24} aria-hidden="true" />
+          <div>
+            <h3 id="session-qa-title">30 minutes of live Q&amp;A</h3>
+            <p>Bring a question about your idea, your costs or what to test first. We’ll take audience questions after the workshop.</p>
+          </div>
+        </aside>
       </div>
     </section>
 
     <section className="before-launch" id="before-you-start" aria-labelledby="before-launch-title">
       <div className="wrap launch-layout">
         <div className="launch-invite">
-          <span className="chapter">Your next step</span>
-          <p className="launch-question" lang="hi">एक और साल सोचने में?</p>
+          <span className="chapter">{session.newYearEdition ? "Your first step in 2027" : "Your next step"}</span>
+          {session.newYearEdition && <p className="launch-question" lang="hi">इस साल अपने idea पर पहला कदम लें।</p>}
           <h2 id="before-launch-title" lang="hi">
             <span>अपने idea को</span>
             <span><mark>3 घंटे</mark> दीजिए</span>
@@ -481,7 +516,7 @@ export default function LandingPage() {
             ))}
           </ul>
           <a className="button" href={joinUrl}>{cta} <ArrowRight size={20} /></a>
-          <p className="launch-format">Live online in Hinglish. We’ll email you the date and time once the session is scheduled.</p>
+          <p className="launch-format"><time dateTime={session.startsAt}>{session.label}</time> · Live online in Hinglish</p>
         </div>
         <figure className="launch-visual">
           <Image className="launch-skyline" src="/free-clarity/founder-dreaming-business.png" alt="An aspiring founder planning his business while looking over the city" fill sizes="(max-width: 800px) 100vw, 900px" />
@@ -489,15 +524,15 @@ export default function LandingPage() {
       </div>
     </section>
 
-    <Registration saved={registered} onSaved={() => setRegistered(true)} />
+    <Registration session={registeredSession ?? session} saved={registered} onSaved={setRegisteredSession} onScheduleChange={setSession} />
 
     <section className="faq wrap" id="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">Joining the session?<br/><em lang="hi">कुछ सवाल?</em></h2>
       <div>
         {[
-          ["When is the next session?", "We schedule each session based on the number of registrations. Once the date is set, we’ll email you the time and joining link so you can plan ahead."],
+          ["When is the next session?", `Join us on ${session.label}. Registered attendees will receive the joining link by email before the session.`],
           ["Is it really free?", "Yes. Registration and the live session are free. You don’t need to enter payment details."],
-          ["Where and in which language is it held?", "Join online for three hours. We use Hinglish, a mix of Hindi and English."],
+          ["What’s the format and language?", "Join online for a 2½-hour workshop followed by 30 minutes of live Q&A. We use Hinglish, a mix of Hindi and English."],
           ["What will I take away from the session?", "You’ll have a clearer picture of what to learn before you invest. For example, if you’re thinking of building an app, you’ll see why it helps to understand how people solve the problem today and what might make them switch."],
           ["Do I need a business idea?", "No. A problem you’ve noticed at work or in everyday life is enough. If you have an idea, keep it in mind as we explore the questions a founder needs to ask."],
           ["I already run a small business. Is this for me?", "Yes. If you’re considering a price change or expansion, the session can help you see how customer demand, costs and growth affect one another."],

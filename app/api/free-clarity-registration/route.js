@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getFreeClaritySession } from "@/app/free-startup-and-business-clarity-session/session";
 import { FREE_CLARITY_CAPTCHA_ACTION } from "@/lib/freeClarityCaptcha";
 import { getClientIp, rateLimit } from "@/lib/rateLimit";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -56,14 +57,22 @@ export async function POST(request) {
   const token = field("captchaToken");
   if (!token || token.length > 2048) return reply(403);
 
+  const session = getFreeClaritySession();
+  if (field("sessionStartsAt") !== session.startsAt) {
+    return NextResponse.json({ session }, {
+      status: 409,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
   try {
     if (!await verifyCaptcha(token, secret, new URL(request.url).hostname)) return reply(403);
-    const { error } = await supabaseAdmin.rpc("save_free_clarity_lead", {
+    const { error } = await supabaseAdmin.rpc("register_free_clarity_session", {
       p_phone: "+91" + phone,
       p_name: name,
       p_email: email,
       p_role: profession,
-      p_verified_at: null,
+      p_session_at: session.startsAt,
     });
     return reply(error ? 503 : 204);
   } catch {

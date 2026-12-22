@@ -635,6 +635,7 @@ export default function AdminDashboard() {
                       <th><SortHeader label="Profession" field="profession" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} /></th>
                       <th><SortHeader label="Registered" field="created_at" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} /></th>
                       <th><SortHeader label="Mobile verified" field="verified_at" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} /></th>
+                      <th>Session (IST)</th>
                       <th><span className="sr-only">Actions</span></th>
                     </tr>
                   )}
@@ -710,6 +711,7 @@ export default function AdminDashboard() {
                           <td>{row.profession || "—"}</td>
                           <td>{formatDate(row.created_at, "Asia/Kolkata")}</td>
                           <td>{row.verified_at ? formatDate(row.verified_at, "Asia/Kolkata") : "Unverified"}</td>
+                          <td>{row.session_at ? formatDate(row.session_at, "Asia/Kolkata") : "—"}</td>
                         </>
                       )}
                       {resource === "leads" && (

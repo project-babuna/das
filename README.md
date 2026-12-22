@@ -117,6 +117,12 @@ registration form, even if you previously ran the migration. The form validates
 the submitted details and saves the registration in `leads` without sending
 an SMS. New registrations have no mobile verification timestamp.
 
+The leads migration also enables weekly bookings. The session runs Sundays at
+7:00 PM IST. At 12:00 AM IST on Sunday, registration opens for the following
+Sunday. New registrations are linked to the session they booked, with one
+signup per mobile number per session. The Free Clarity admin view and CSV show
+the session date for these registrations.
+
 Create a Managed widget in the [Cloudflare Turnstile dashboard](https://dash.cloudflare.com/?to=/:account/turnstile).
 Allow the hostnames that serve the form, including `www.dreamandscale.com`.
 Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and the server-only `TURNSTILE_SECRET_KEY`

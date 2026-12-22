@@ -20,6 +20,7 @@ const resources = {
       ["mobile", "Mobile"],
       ["profession", "Profession"],
       ["created_at", "Registered At"],
+      ["session_at", "Session Starts At"],
       ["verified_at", "Mobile Verified At"],
     ],
   },
@@ -271,6 +272,7 @@ function sanitizeRow(resource, row) {
       mobile: row.phone ?? row.mobile,
       profession: row.role ?? row.profession,
       created_at: row.created_at,
+      session_at: row.free_clarity_session_at,
       verified_at: row.free_clarity_verified_at ?? row.verified_at,
     };
   }
