@@ -13,6 +13,7 @@ const resourceLabels = {
 };
 
 const programLabels = {
+  free_clarity: "Free Clarity Session",
   clarity_session: "Clarity Session",
   full_program: "Full Program",
   mentorship: "DreamAndScale Mentorship",
@@ -569,7 +570,9 @@ export default function AdminDashboard() {
                   <span>Program</span>
                   <select value={filters.program} onChange={(event) => updateFilter("program", event.target.value)}>
                     <option value="all">All programs</option>
-                    {Object.entries(programLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                    {Object.entries(programLabels)
+                      .filter(([key]) => resource === "leads" || key !== "free_clarity")
+                      .map(([key, label]) => <option key={key} value={key}>{label}</option>)}
                   </select>
                 </label>
               )}
@@ -581,6 +584,7 @@ export default function AdminDashboard() {
                     <option value="pending">Pending</option>
                     <option value="failed">Failed</option>
                     <option value="success">Successful</option>
+                    <option value="not_required">Not required</option>
                   </select>
                 </label>
               )}

@@ -113,16 +113,22 @@ public/
 
 The landing page is at `/free-startup-and-business-clarity-session`. Set
 `TWO_FACTOR_API_KEY` in the server environment and apply
-`database/free_clarity_registrations.sql` to this app’s Supabase database before
-accepting live registrations. This signup is separate from the paid checkout.
-2Factor sends and verifies the mobile OTP. Only verified registrations are stored
-in `free_clarity_registrations`.
+`database/free_clarity_leads.sql` to this app’s Supabase database. The app can
+continue using the legacy table until the migration is applied. 2Factor sends and verifies the mobile OTP. The app then saves verified
+registrations in `leads` and marks them with `free_clarity_verified_at`.
+
+After the deployment is live and the previous deployment has stopped accepting
+registrations, apply `database/drop_legacy_free_clarity_registrations.sql`.
+It transfers any legacy registrations, verifies the transfer, and drops the old
+table in the same transaction. The first and last registration timestamps are
+preserved when a mobile number is already in the Free Clarity lead list.
 
 Open `/admin` and select **Free Clarity** to review these registrations. The dashboard
 includes the total signup count, name, email, mobile, profession, registration time,
 and mobile verification time. Search by contact details or profession, filter by
 registration date, sort the records, or export the filtered results as CSV. Free
-registrations are kept separate from paid leads and payments.
+registrations also appear under **Leads**. Paid checkout and payment reminders
+exclude these registrations.
 
 When a free session is scheduled, use the verified registration list in **Free
 Clarity** to email attendees the date, time and joining link. The signup does

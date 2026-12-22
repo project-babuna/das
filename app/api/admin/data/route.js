@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/adminAuth";
 import { cloudinary, isCloudinaryConfigured } from "@/lib/cloudinary";
+import { isMissingFreeClarityColumn } from "@/lib/freeClarityStorage";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +11,8 @@ const EMAIL_TYPES = new Set(["payment_success", "payment_reminder_12h"]);
 
 const resources = {
   free_clarity: {
-    table: "free_clarity_registrations",
-    searchFields: ["name", "email", "mobile", "profession"],
+    table: "leads",
+    searchFields: ["name", "email", "phone", "role"],
     sortFields: new Set(["created_at", "name", "profession", "verified_at"]),
     exportFields: [
       ["name", "Name"],
@@ -174,7 +175,11 @@ async function getOverview() {
     count("queries", "status", "new"),
     optionalCount("mentor_applications"),
     optionalCount("email_logs"),
-    optionalCount("free_clarity_registrations", null),
+    supabaseAdmin.from("leads").select("id", { count: "exact", head: true })
+      .not("free_clarity_verified_at", "is", null)
+      .then(({ error, count }) => isMissingFreeClarityColumn(error)
+        ? optionalCount("free_clarity_registrations", null)
+        : error ? null : count),
   ]);
 
   return { totalLeads, paidLeads, totalPayments, newQueries, totalMentors, totalEmails, totalFreeClarity };
@@ -190,7 +195,7 @@ async function findRelatedLeadIds(search) {
   return (data || []).map((row) => row.id).filter(Boolean);
 }
 
-function applyFilters(query, resource, params, paymentLeadIds) {
+function applyFilters(query, resource, params, paymentLeadIds, legacySchema) {
   const config = resources[resource];
   const search = cleanFilter(params.get("search"), 120);
   const status = cleanFilter(params.get("status"));
@@ -202,7 +207,10 @@ function applyFilters(query, resource, params, paymentLeadIds) {
   const dateTo = cleanFilter(params.get("dateTo"), 10);
 
   if (search) {
-    const expressions = config.searchFields.map((field) => `${field}.ilike.%${search}%`);
+    const fields = legacySchema && resource === "free_clarity"
+      ? ["name", "email", "mobile", "profession"]
+      : config.searchFields;
+    const expressions = fields.map((field) => `${field}.ilike.%${search}%`);
     if (["payments", "emails"].includes(resource) && paymentLeadIds.length) {
       expressions.push(`lead_id.in.(${paymentLeadIds.join(",")})`);
     }
@@ -210,11 +218,21 @@ function applyFilters(query, resource, params, paymentLeadIds) {
   }
 
   if (status && status !== "all" && resource !== "free_clarity") query = query.eq("status", status);
-  if (program && program !== "all" && resource === "leads") query = query.eq("interest", program);
+  if (resource === "free_clarity" || (resource === "leads" && program === "free_clarity")) {
+    if (!legacySchema) query = query.not("free_clarity_verified_at", "is", null);
+  } else if (program && program !== "all" && resource === "leads") {
+    query = query.eq("interest", program);
+    if (!legacySchema) query = query.is("free_clarity_verified_at", null);
+  }
   if (program && program !== "all" && resource === "payments") query = query.eq("program_id", program);
   if (program && program !== "all" && resource === "emails") query = query.eq("program_id", program);
   if (paymentStatus && paymentStatus !== "all" && resource === "leads") {
-    query = query.eq("payment_status", paymentStatus);
+    if (paymentStatus === "not_required") {
+      if (!legacySchema) query = query.not("free_clarity_verified_at", "is", null);
+    } else {
+      query = query.eq("payment_status", paymentStatus);
+      if (!legacySchema) query = query.is("free_clarity_verified_at", null);
+    }
   }
   if (category && category !== "all" && resource === "queries") {
     query = query.eq("help_category", category);
@@ -241,10 +259,10 @@ function sanitizeRow(resource, row) {
     return {
       name: row.name,
       email: row.email,
-      mobile: row.mobile,
-      profession: row.profession,
+      mobile: row.phone ?? row.mobile,
+      profession: row.role ?? row.profession,
       created_at: row.created_at,
-      verified_at: row.verified_at,
+      verified_at: row.free_clarity_verified_at ?? row.verified_at,
     };
   }
 
@@ -255,14 +273,14 @@ function sanitizeRow(resource, row) {
       email: row.email,
       phone: row.phone,
       role: row.role,
-      interest: row.interest,
+      interest: row.free_clarity_verified_at ? "free_clarity" : row.interest,
       message: row.message,
       source_page: row.source_page,
       utm_source: row.utm_source,
       utm_medium: row.utm_medium,
       utm_campaign: row.utm_campaign,
       status: row.status,
-      payment_status: row.payment_status,
+      payment_status: row.free_clarity_verified_at ? "not_required" : row.payment_status,
       created_at: row.created_at,
     };
   }
@@ -389,7 +407,7 @@ async function attachLeadDetails(rows) {
   }));
 }
 
-async function getRows(resource, params, isExport) {
+async function getRows(resource, params, isExport, legacySchema = false) {
   const config = resources[resource];
   const search = cleanFilter(params.get("search"), 120);
   const paymentLeadIds = ["payments", "emails"].includes(resource)
@@ -401,11 +419,19 @@ async function getRows(resource, params, isExport) {
   const sortBy = config.sortFields.has(sortByParam) ? sortByParam : "created_at";
   const ascending = params.get("sortDir") === "asc";
 
+  if (legacySchema && resource === "leads" &&
+      (params.get("program") === "free_clarity" || params.get("paymentStatus") === "not_required")) {
+    return { rows: [], total: 0, page, pageSize, sortBy, sortDir: ascending ? "asc" : "desc" };
+  }
+
+  const table = legacySchema && resource === "free_clarity" ? "free_clarity_registrations" : config.table;
   let query = isExport
-    ? supabaseAdmin.from(config.table).select("*")
-    : supabaseAdmin.from(config.table).select("*", { count: "exact" });
-  query = applyFilters(query, resource, params, paymentLeadIds);
-  query = query.order(sortBy, { ascending, nullsFirst: false });
+    ? supabaseAdmin.from(table).select("*")
+    : supabaseAdmin.from(table).select("*", { count: "exact" });
+  query = applyFilters(query, resource, params, paymentLeadIds, legacySchema);
+  const freeClaritySortColumns = { profession: "role", verified_at: "free_clarity_verified_at" };
+  const sortColumn = resource === "free_clarity" && !legacySchema ? freeClaritySortColumns[sortBy] ?? sortBy : sortBy;
+  query = query.order(sortColumn, { ascending, nullsFirst: false });
 
   if (isExport) {
     query = query.range(0, EXPORT_LIMIT - 1);
@@ -415,6 +441,7 @@ async function getRows(resource, params, isExport) {
   }
 
   const { data, error, count } = await query;
+  if (!legacySchema && isMissingFreeClarityColumn(error)) return getRows(resource, params, isExport, true);
   if (error) throw error;
 
   let hydrated = ["payments", "emails"].includes(resource)
@@ -495,16 +522,16 @@ export async function GET(request) {
     return response;
   } catch (error) {
     console.error("Admin data API error:", error);
-    const missingFreeClarityTable = request.nextUrl.searchParams.get("resource") === "free_clarity"
-      && ["42P01", "PGRST205"].includes(error?.code);
+    const missingFreeClarityColumn = request.nextUrl.searchParams.get("resource") === "free_clarity"
+      && (isMissingFreeClarityColumn(error) || ["42P01", "PGRST205"].includes(error?.code));
     return NextResponse.json(
       {
         success: false,
-        message: missingFreeClarityTable
-          ? "Free Clarity registrations are not set up yet. Apply database/free_clarity_registrations.sql to the configured Supabase database, then refresh."
+        message: missingFreeClarityColumn
+          ? "Free Clarity registrations are not set up yet. Apply database/free_clarity_leads.sql to the configured Supabase database, then refresh."
           : "Could not load admin data.",
       },
-      { status: missingFreeClarityTable ? 503 : 500, headers: { "Cache-Control": "no-store" } }
+      { status: missingFreeClarityColumn ? 503 : 500, headers: { "Cache-Control": "no-store" } }
     );
   }
 }

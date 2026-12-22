@@ -62,7 +62,7 @@ export async function POST(request) {
 
     const { data: lead, error: leadError } = await supabaseAdmin
       .from("leads")
-      .select("id, interest, payment_status")
+      .select("*")
       .eq("id", lead_id)
       .single();
 
@@ -70,6 +70,13 @@ export async function POST(request) {
       return NextResponse.json(
         { success: false, message: "Registration not found." },
         { status: 404 }
+      );
+    }
+
+    if (lead.free_clarity_verified_at) {
+      return NextResponse.json(
+        { success: false, message: "This registration does not require payment." },
+        { status: 400 }
       );
     }
 

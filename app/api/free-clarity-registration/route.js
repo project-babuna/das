@@ -2,8 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getClientIp, rateLimit } from "@/lib/rateLimit";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabaseAdmin";
+import { isMissingFreeClarityColumn } from "@/lib/freeClarityStorage";
 
-const TABLE = "free_clarity_registrations";
 const COOKIE = "free_clarity_otp";
 const path = "/api/free-clarity-registration";
 const lifetime = 10 * 60;
@@ -92,7 +92,10 @@ export async function POST(request) {
     if (send) {
       if (!allow("cooldown:" + mobile, 1, 60000) || !allow("send:" + mobile, 5, 3600000)) return reply(429);
 
-      const { error } = await supabaseAdmin.from(TABLE).select("mobile").limit(0);
+      let { error } = await supabaseAdmin.from("leads").select("free_clarity_verified_at").limit(0);
+      if (isMissingFreeClarityColumn(error)) {
+        ({ error } = await supabaseAdmin.from("free_clarity_registrations").select("mobile").limit(0));
+      }
       if (error) return reply(503);
 
       const result = await twoFactor(key, "91" + phone, "AUTOGEN");
@@ -114,9 +117,14 @@ export async function POST(request) {
     }
 
     try {
-      const { error } = await supabaseAdmin.from(TABLE).upsert({
-        mobile, name, email, profession, verified_at: new Date().toISOString(),
-      }, { onConflict: "mobile" });
+      let { error } = await supabaseAdmin.rpc("save_free_clarity_lead", {
+        p_phone: mobile, p_name: name, p_email: email, p_role: profession,
+      });
+      if (error?.code === "PGRST202") {
+        ({ error } = await supabaseAdmin.from("free_clarity_registrations").upsert({
+          mobile, name, email, profession, verified_at: new Date().toISOString(),
+        }, { onConflict: "mobile" }));
+      }
       if (error) throw error;
     } catch {
       const response = NextResponse.json(

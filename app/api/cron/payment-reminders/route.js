@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { safelyRunEmail, sendPaymentReminder } from "@/lib/email";
+import { isMissingFreeClarityColumn } from "@/lib/freeClarityStorage";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export async function GET(request) {
 
   try {
     const cutoff = new Date(Date.now() - TWELVE_HOURS_MS).toISOString();
-    const { data: candidates, error } = await supabaseAdmin
+    const candidateQuery = () => supabaseAdmin
       .from("leads")
       .select("id,name,email,phone,interest,status,payment_status,created_at")
       .lte("created_at", cutoff)
@@ -42,6 +43,10 @@ export async function GET(request) {
       .neq("status", "paid")
       .order("created_at", { ascending: false })
       .limit(CANDIDATE_LIMIT);
+    let { data: candidates, error } = await candidateQuery().is("free_clarity_verified_at", null);
+    if (isMissingFreeClarityColumn(error)) {
+      ({ data: candidates, error } = await candidateQuery());
+    }
 
     if (error) throw error;
 
