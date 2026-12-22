@@ -4,7 +4,7 @@ import localFont from "next/font/local";
 import Image from "next/image";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Clock, Radio, Check, Lightbulb, Wallet, Users, TrendingUp, Target, Layers, Compass, ShieldCheck, Building2, ClipboardCheck, ListChecks, CircleHelp, Download, ArrowUpRight } from "lucide-react";
+import { ArrowRight, Clock, Radio, Check, Lightbulb, Wallet, Users, TrendingUp, Target, Layers, Compass, ShieldCheck, Building2, ClipboardCheck, ListChecks, CircleHelp, ArrowUpRight } from "lucide-react";
 import { whatsappIconPath } from "../components/SocialLinks";
 import { absoluteUrl } from "@/lib/seo";
 import { FREE_CLARITY_CAPTCHA_ACTION } from "@/lib/freeClarityCaptcha";
@@ -32,7 +32,6 @@ const sessionItalic = localFont({
 });
 
 const joinUrl = "#register";
-const worksheetUrl = "/free-clarity/first-business-test.pdf";
 const inviteText = `Want to join me for DreamAndScale’s free 3-hour online session in Hinglish? It covers what to check before spending money on a business idea. They’ll email the date once it’s scheduled. ${absoluteUrl("/free-startup-and-business-clarity-session")}`;
 
 const pillars = [
@@ -214,10 +213,6 @@ function Registration({ saved, onSaved }) {
           <Check size={24} aria-hidden="true" />
           <h3>Registration confirmed</h3>
           <p>We’ll email you the date, time and joining link once the session is scheduled.</p>
-          <p>While you wait, use the worksheet to pick one question to bring to the session.</p>
-          <a className="worksheet-link" href={worksheetUrl} download>
-            <Download size={18} aria-hidden="true" /> Download worksheet (PDF)
-          </a>
           <a className="invite-link" href={`https://wa.me/?text=${encodeURIComponent(inviteText)}`} target="_blank" rel="noopener noreferrer">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d={whatsappIconPath} /></svg>
             Invite a friend on WhatsApp
@@ -479,8 +474,8 @@ export default function LandingPage() {
             <span><mark>3 घंटे</mark> दीजिए</span>
           </h2>
           <p className="launch-promise" lang="hi">एक सवाल लेकर आइए। पहला कदम समझकर जाइए।</p>
-          <p className="launch-description">Download the free one-page worksheet after you register. Bring your own idea or try the snack box example.</p>
-          <ul className="launch-takeaways" aria-label="Questions in the worksheet">
+          <p className="launch-description">Bring an idea you’re considering, or use the snack box example to explore these questions during the session.</p>
+          <ul className="launch-takeaways" aria-label="Questions to explore in the session">
             {["Who has the problem?", "What could I ask before I spend?", "Which cost could change my decision?"].map(item => (
               <li key={item}><Check size={16} aria-hidden="true" />{item}</li>
             ))}
@@ -501,7 +496,7 @@ export default function LandingPage() {
       <div>
         {[
           ["When is the next session?", "We schedule each session based on the number of registrations. Once the date is set, we’ll email you the time and joining link so you can plan ahead."],
-          ["Is it really free?", "Yes. Registration, the live session and the worksheet are free. You don’t need to enter payment details."],
+          ["Is it really free?", "Yes. Registration and the live session are free. You don’t need to enter payment details."],
           ["Where and in which language is it held?", "Join online for three hours. We use Hinglish, a mix of Hindi and English."],
           ["What will I take away from the session?", "You’ll have a clearer picture of what to learn before you invest. For example, if you’re thinking of building an app, you’ll see why it helps to understand how people solve the problem today and what might make them switch."],
           ["Do I need a business idea?", "No. A problem you’ve noticed at work or in everyday life is enough. If you have an idea, keep it in mind as we explore the questions a founder needs to ask."],

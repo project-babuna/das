@@ -853,7 +853,7 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .free-clarity .signup-panel h3 { font-size: 25px; margin: 0 0 10px; }
 .free-clarity .signup-panel p { color: var(--body-copy); }
 .free-clarity .confirmation p + p { margin-top: 12px; }
-.free-clarity .worksheet-link, .free-clarity .faq p a {
+.free-clarity .faq p a {
   color: var(--action);
   font-weight: var(--label-weight);
   text-decoration: underline;
@@ -868,7 +868,6 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
   font-weight: var(--label-weight);
 }
 .free-clarity .confirmation a svg { flex: none; }
-.free-clarity .worksheet-link { margin-top: 8px; }
 .free-clarity .invite-link { color: #136344; }
 .free-clarity .invite-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .free-clarity .confirmation > svg { display: block; padding: 10px; width: 46px; height: 46px; margin-bottom: 18px; border-radius: 50%; color: var(--action); background: var(--mist); }
