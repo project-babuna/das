@@ -91,6 +91,17 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .free-clarity .hero h1 mark { display: inline-block; background: none; color: var(--apricot); font-weight: 730; }
 .free-clarity .hero-sub { color: var(--on-midnight); font-size: var(--lead); line-height: 1.58; max-width: min(48ch, 590px); margin-bottom: 24px; }
 .free-clarity .hero-sub strong { color: #fff; font-weight: var(--label-weight); display: block; margin-bottom: 8px; text-wrap: balance; }
+.free-clarity .session-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; }
+.free-clarity .agenda-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: var(--label-weight);
+  text-decoration: underline;
+  text-decoration-color: var(--apricot);
+  text-underline-offset: 5px;
+}
+.free-clarity .agenda-link:hover { color: var(--light-apricot); }
 .free-clarity .button { display: inline-flex; align-items: center; justify-content: center; gap: 16px; min-height: 54px; padding: 15px 24px; border-radius: 999px; background: var(--action); color: #fff; font-size: 1rem; font-weight: 700; box-shadow: var(--action-shadow); }
 .free-clarity :is(.button, .nav-cta) { line-height: 1.3; letter-spacing: -.01em; transition: background-color .2s, box-shadow .2s; }
 .free-clarity .nav-cta:hover, .free-clarity .button:hover { background: var(--action-hover); box-shadow: 0 7px 18px rgb(69 27 144 / 25%); }
@@ -145,10 +156,14 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
   }
   .free-clarity .hero-sub { font-size: 1rem; line-height: 1.55; margin-bottom: 18px; }
   .free-clarity .hero-sub strong { font-size: 1.0625rem; }
+  .free-clarity .session-actions { gap: 4px 16px; }
+  .free-clarity .agenda-link { font-size: .875rem; }
   .free-clarity .hero-note { margin-top: 14px; gap: 7px; font-size: .8125rem; }
 }
 @media (max-width: 365px) {
   .free-clarity .hero-note { gap: 5px; }
+  .free-clarity .session-actions { column-gap: 12px; }
+  .free-clarity .session-actions .button { gap: 6px; padding-inline: 10px; }
 }
 @media(prefers-reduced-motion:reduce){html:has(.free-clarity){scroll-behavior:auto}.free-clarity *{transition:none!important}}
 
@@ -182,11 +197,49 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
   align-items: center;
 }
 .free-clarity .reflection-layout img {
+  display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1.1;
+  aspect-ratio: 1.5;
   object-fit: cover;
+}
+.free-clarity .founder-research {
+  margin: 0;
   border-radius: 22px;
+  overflow: hidden;
+  background: var(--midnight);
+  color: var(--on-midnight);
+}
+.free-clarity .founder-research figcaption {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: clamp(14px, 1.5vw, 22px);
+  padding: clamp(18px, 2vw, 28px);
+  font-size: .9375rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-wrap: pretty;
+}
+.free-clarity .founder-research strong {
+  color: var(--apricot);
+  font-size: clamp(2.125rem, 3.45vw, 3.125rem);
+  letter-spacing: -.045em;
+  line-height: 1;
+}
+.free-clarity .founder-research a {
+  display: block;
+  margin-top: 6px;
+  color: var(--lilac);
+  font-size: .8125rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.free-clarity .founder-research a svg { vertical-align: middle; }
+.free-clarity .founder-research a:focus-visible { outline-color: var(--lilac); }
+@media (max-width: 480px) {
+  .free-clarity .founder-research figcaption { grid-template-columns: 1fr; gap: 8px; }
 }
 .free-clarity :is(.reflection, .preparation, .why-intro, .risk-intro) h2 {
   margin: 0;
@@ -283,23 +336,50 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
   line-height: 1.22;
 }
 .free-clarity .myth-lesson p { margin: 12px 0 0; font-size: var(--copy); line-height: 1.6; color: var(--body-copy); }
+.free-clarity .example-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--action);
+  font-weight: var(--label-weight);
+}
+.free-clarity .example-link:hover { color: var(--action-hover); text-decoration: underline; text-underline-offset: 4px; }
+@media (min-width: 901px) {
+  .free-clarity .myth-lesson > div { align-self: end; }
+  .free-clarity .myth-breakdown { grid-area: 1 / 2 / span 2; }
+  .free-clarity .example-link { align-self: start; margin-top: 12px; }
+}
 .free-clarity .myth-breakdown {
   margin: 0;
   padding-left: clamp(24px, 3vw, 44px);
   border-left: 1px solid var(--line);
 }
 .free-clarity .myth-breakdown figcaption { font-size: clamp(21px, 2vw, 27px); }
-.free-clarity .myth-bar {
-  font-variant-numeric: tabular-nums;
+.free-clarity .delivery-control {
   display: grid;
-  grid-template-columns: 3fr 1fr 1fr;
-  margin: 16px 0 12px;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin-top: 16px;
+  font-weight: var(--label-weight);
+  font-variant-numeric: tabular-nums;
+}
+.free-clarity .delivery-control strong { color: var(--accent); }
+.free-clarity .delivery-control input {
+  grid-column: 1 / -1;
+  margin: 0;
+  width: 100%;
+  height: 44px;
+  cursor: pointer;
+  accent-color: var(--action);
+}
+.free-clarity .delivery-control input:focus-visible { outline-offset: -1px; border-radius: 6px; }
+.free-clarity .myth-bar {
+  display: grid;
+  margin: 4px 0 10px;
   overflow: hidden;
   border-radius: 9px;
-  font-size: clamp(16px, 1.45vw, 20px);
-  text-align: center;
-  color: white;
-  font-weight: var(--label-weight);
 }
 .free-clarity .myth-bar span { padding-block: 8px; background: var(--segment); }
 .free-clarity .myth-breakdown :is(li, span):first-child { --segment: var(--action); }
@@ -309,6 +389,13 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .free-clarity .myth-breakdown li { display: flex; align-items: center; gap: .45em; }
 .free-clarity .myth-breakdown li::before { content: ""; width: .85em; height: .85em; border-radius: 3px; background: var(--segment); }
 .free-clarity .myth-breakdown p { font-size: 1rem; }
+.free-clarity .myth-breakdown .sale-result {
+  padding: 14px 16px;
+  background: var(--cream);
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.free-clarity .sale-result strong { display: block; color: var(--burnt-orange); font-size: var(--lead); }
 @media (max-width: 900px) {
   .free-clarity .myth-professions strong { display: block; }
   .free-clarity .myth-lesson { grid-template-columns: 1fr; gap: 24px; max-width: 620px; margin-inline: auto; }
@@ -423,9 +510,8 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
   line-height: 1.6;
 }
 .free-clarity .launch-takeaways {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
+  display: grid;
+  gap: 12px;
   margin: 28px 0;
   padding: 22px 0 0;
   border-top: 1px solid var(--line);
@@ -435,11 +521,12 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: .875rem;
+  font-size: var(--copy);
   font-weight: var(--label-weight);
   line-height: 1.4;
 }
 .free-clarity .launch-takeaways svg {
+  flex: none;
   flex: none;
   width: 20px;
   height: 20px;
@@ -459,16 +546,12 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
 .free-clarity .launch-invite .button:hover svg { transform: translateX(4px); }
 
 .free-clarity .launch-format {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 15px;
+  max-width: 47ch;
+  margin: 14px 0 0;
   color: var(--body-copy);
   font-size: 14px;
   line-height: 1.5;
 }
-.free-clarity .launch-format svg { flex: none; }
 .free-clarity .launch-visual {
   position: relative;
   align-self: stretch;
@@ -488,7 +571,6 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
 }
 @media (max-width: 1000px) {
   .free-clarity .launch-layout { gap: 32px; }
-  .free-clarity .launch-takeaways { gap: 12px 16px; }
 }
 @media (max-width: 800px) {
   .free-clarity .launch-layout { grid-template-columns: minmax(0, 1fr); gap: 32px; }
@@ -502,8 +584,8 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
 }
 @media (max-width: 480px) {
   .free-clarity .launch-invite .button { width: 100%; padding-inline: 16px; font-size: 15px; gap: 12px; }
-  .free-clarity .launch-takeaways { flex-direction: column; gap: 10px; }
-  .free-clarity .launch-format { justify-content: center; font-size: 13px; }
+  .free-clarity .launch-takeaways { gap: 10px; }
+  .free-clarity .launch-format { text-align: center; }
 }
 .free-clarity .session-meta { display: flex; gap: 8px; align-items: center; margin-top: 18px; color: var(--body-copy); font-size: 15px; font-weight: var(--label-weight); }
 .free-clarity .session-meta svg { width: 18px; height: 18px; }
@@ -770,7 +852,26 @@ html:has(.free-clarity) { scroll-behavior: smooth; scroll-padding-top: 0; }
 }
 .free-clarity .signup-panel h3 { font-size: 25px; margin: 0 0 10px; }
 .free-clarity .signup-panel p { color: var(--body-copy); }
-.free-clarity .confirmation svg { display: block; padding: 10px; width: 46px; height: 46px; margin-bottom: 18px; border-radius: 50%; color: var(--action); background: var(--mist); }
+.free-clarity .confirmation p + p { margin-top: 12px; }
+.free-clarity .worksheet-link, .free-clarity .faq p a {
+  color: var(--action);
+  font-weight: var(--label-weight);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.free-clarity .confirmation a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: .9375rem;
+  font-weight: var(--label-weight);
+}
+.free-clarity .confirmation a svg { flex: none; }
+.free-clarity .worksheet-link { margin-top: 8px; }
+.free-clarity .invite-link { color: #136344; }
+.free-clarity .invite-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.free-clarity .confirmation > svg { display: block; padding: 10px; width: 46px; height: 46px; margin-bottom: 18px; border-radius: 50%; color: var(--action); background: var(--mist); }
 .free-clarity .confirmation:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 8px; }
 .free-clarity .verification strong { white-space: nowrap; color: var(--ink); }
 .free-clarity .verification h3 { margin: 0; }
