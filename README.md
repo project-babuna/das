@@ -46,13 +46,19 @@ Vercel will detect Next.js automatically and use:
 - Build command: `npm run build`
 - Output: Next.js default
 
-## Meta Clarity Session Purchase conversion
+## Meta tracking reset
 
-For a new database, apply `database/meta_conversion_events.sql` in the production Supabase SQL editor before deploying this code. For an existing installation, apply `database/meta_production_only.sql` before deploying. It adds a server-only event outbox, a unique Purchase record per Razorpay order, and browser attribution IDs on payments.
+The Production layout still initializes the Meta Pixel using `NEXT_PUBLIC_META_PIXEL_ID`
+or the existing fallback ID. The app sends no browser tracking events and no
+Conversions API events during the reset. Keep the Meta dataset and access token
+in Vercel for the replacement setup. Google Analytics and Google Tag Manager
+still load in Production.
 
-Set these server-only Vercel Production environment variables: `META_DATASET_ID`, `META_CAPI_ACCESS_TOKEN`, and `CRON_SECRET`. `META_GRAPH_API_VERSION` is optional (defaults to `v26.0`). Remove `META_TEST_EVENT_CODE` from preview and local environments; this code does not send test events from them. Never add the access token to a `NEXT_PUBLIC_` variable.
-
-Google Tag Manager, Google Analytics, and the browser Meta Pixel load only on Vercel Production deployments. Only captured Clarity Session payments created by a Production deployment create a Meta Conversions API `Purchase`. The value is the captured Razorpay amount in INR, not a displayed or client-submitted price. Preview and local payments never enter the Purchase outbox; the production retry cron ignores older events whose deployment environment is unknown. Meta Purchase records and delivery results are stored in `meta_conversion_events`; a Vercel cron retries failed production deliveries daily.
+If the earlier Meta SQL setup is installed, run `database/pause_meta_event_queue.sql`
+to stop new Purchase events from entering the outbox. Existing event records
+are kept. Leave the Meta retry job disabled until the replacement configuration
+defines how to handle older queued events. Check Google Tag Manager separately
+for any Meta tags and publish any changes made there.
 
 ## WhatsApp Payment Confirmation
 

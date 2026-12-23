@@ -5,7 +5,6 @@ import { safelyRunEmail, sendPaymentSuccessEmail } from "@/lib/email";
 import { safeCompareHex } from "@/lib/security";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { safelyRunWhatsApp, sendPaymentSuccessWhatsApp } from "@/lib/whatsapp";
-import { recordClarityPurchase } from "@/lib/metaConversions";
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -127,12 +126,6 @@ export async function POST(request) {
           status: "paid",
         })
         .eq("id", payment.lead_id);
-    }
-
-    try {
-      await recordClarityPurchase(payment);
-    } catch (metaError) {
-      console.error("Meta Purchase delivery error:", metaError);
     }
 
     await Promise.all([
