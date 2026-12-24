@@ -53,13 +53,16 @@ revoke execute on function public.save_free_clarity_lead(text, text, text, text,
 grant execute on function public.save_free_clarity_lead(text, text, text, text, timestamptz, timestamptz)
   to service_role;
 
-create or replace function public.register_free_clarity_session(
+-- Replace the earlier void signature so only a newly inserted row returns an ID.
+drop function if exists public.register_free_clarity_session(text, text, text, text, timestamptz);
+
+create function public.register_free_clarity_session(
   p_phone text,
   p_name text,
   p_email text,
   p_role text,
   p_session_at timestamptz
-) returns void
+) returns text
 language sql
 security invoker
 set search_path = ''
@@ -75,7 +78,8 @@ as $$
   )
   on conflict (phone, free_clarity_session_at)
     where is_free_clarity and free_clarity_session_at is not null
-  do nothing;
+  do nothing
+  returning id::text;
 $$;
 
 revoke execute on function public.register_free_clarity_session(text, text, text, text, timestamptz)

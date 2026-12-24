@@ -67,14 +67,24 @@ export async function POST(request) {
 
   try {
     if (!await verifyCaptcha(token, secret, new URL(request.url).hostname)) return reply(403);
-    const { error } = await supabaseAdmin.rpc("register_free_clarity_session", {
+    const { data: registrationId, error } = await supabaseAdmin.rpc("register_free_clarity_session", {
       p_phone: "+91" + phone,
       p_name: name,
       p_email: email,
       p_role: profession,
       p_session_at: session.startsAt,
     });
-    return reply(error ? 503 : 204);
+    if (error) return reply(503);
+
+    const created = typeof registrationId === "string" && registrationId.length > 0;
+    return NextResponse.json({
+      success: true,
+      created,
+      ...(created && { metaEventId: `free_clarity_registration_${registrationId}` }),
+    }, {
+      status: created ? 201 : 200,
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch {
     return reply(503);
   }

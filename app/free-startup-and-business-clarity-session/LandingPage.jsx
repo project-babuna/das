@@ -180,13 +180,25 @@ function Registration({ session, saved, onSaved, onScheduleChange }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...values, sessionStartsAt: session.startsAt, captchaToken }),
       });
-      if (response.status === 204) {
+      const result = response.status === 204 ? { success: true } : await response.json().catch(() => null);
+      if (response.ok && result?.success) {
         onSaved(session);
+        if (result.created === true && result.metaEventId) {
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({
+            event: "generate_lead",
+            lead_type: "free_clarity_session",
+            registration_event_id: result.metaEventId,
+          });
+        }
         return;
       } else if (response.status === 409) {
-        const { session: currentSession } = await response.json();
-        onScheduleChange(currentSession);
-        setMessage("Registration has moved to the next Sunday. Check the new date and submit again to register.");
+        if (result?.session) {
+          onScheduleChange(result.session);
+          setMessage("Registration has moved to the next Sunday. Check the new date and submit again to register.");
+        } else {
+          setMessage("The session date changed. Refresh the page and try again.");
+        }
       } else if (response.status === 403) {
         setMessage("The security check expired or failed. Complete the new check and try again.");
       } else if (response.status === 429) {

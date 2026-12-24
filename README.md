@@ -129,6 +129,14 @@ Sunday. New registrations are linked to the session they booked, with one
 signup per mobile number per session. The Free Clarity admin view and CSV show
 the session date for these registrations.
 
+Reapply the leads migration to enable the registration event. After Supabase
+inserts a new booking, the form pushes `generate_lead` to `window.dataLayer`
+with `lead_type: free_clarity_session` and a stable `registration_event_id`.
+Repeat bookings still show confirmation without pushing another event.
+To use this event in GTM, create a Custom Event trigger for `generate_lead`
+and filter on the `lead_type` data layer variable. The push itself sends
+no event to Meta.
+
 Create a Managed widget in the [Cloudflare Turnstile dashboard](https://dash.cloudflare.com/?to=/:account/turnstile).
 Allow the hostnames that serve the form, including `www.dreamandscale.com`.
 Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and the server-only `TURNSTILE_SECRET_KEY`
