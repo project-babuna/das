@@ -8,6 +8,7 @@ import { ArrowRight, CalendarDays, Clock, Radio, Check, Lightbulb, Wallet, Users
 import { whatsappIconPath } from "../components/SocialLinks";
 import { absoluteUrl } from "@/lib/seo";
 import { FREE_CLARITY_CAPTCHA_ACTION } from "@/lib/freeClarityCaptcha";
+import { captureAttribution } from "@/src/lib/marketing-attribution";
 import { getFreeClaritySession, sessionFormat } from "./session";
 
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
@@ -178,7 +179,7 @@ function Registration({ session, saved, onSaved, onScheduleChange }) {
       const response = await fetch("/api/free-clarity-registration", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, sessionStartsAt: session.startsAt, captchaToken }),
+        body: JSON.stringify({ ...values, sessionStartsAt: session.startsAt, captchaToken, attribution: captureAttribution() }),
       });
       const result = response.status === 204 ? { success: true } : await response.json().catch(() => null);
       if (response.ok && result?.success) {

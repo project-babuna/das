@@ -3,7 +3,8 @@ begin;
 alter table public.leads
   add column if not exists free_clarity_verified_at timestamptz,
   add column if not exists is_free_clarity boolean not null default false,
-  add column if not exists free_clarity_session_at timestamptz;
+  add column if not exists free_clarity_session_at timestamptz,
+  add column if not exists free_clarity_attribution jsonb;
 
 update public.leads set is_free_clarity = true
 where free_clarity_verified_at is not null and not is_free_clarity;
@@ -53,15 +54,16 @@ revoke execute on function public.save_free_clarity_lead(text, text, text, text,
 grant execute on function public.save_free_clarity_lead(text, text, text, text, timestamptz, timestamptz)
   to service_role;
 
--- Replace the earlier void signature so only a newly inserted row returns an ID.
+-- The default keeps older five-argument registration clients working.
 drop function if exists public.register_free_clarity_session(text, text, text, text, timestamptz);
 
-create function public.register_free_clarity_session(
+create or replace function public.register_free_clarity_session(
   p_phone text,
   p_name text,
   p_email text,
   p_role text,
-  p_session_at timestamptz
+  p_session_at timestamptz,
+  p_attribution jsonb default '{}'::jsonb
 ) returns text
 language sql
 security invoker
@@ -69,12 +71,15 @@ set search_path = ''
 as $$
   insert into public.leads (
     name, email, phone, role, interest, source_page, status, payment_status,
-    message, utm_source, utm_medium, utm_campaign, free_clarity_session_at, is_free_clarity
+    message, utm_source, utm_medium, utm_campaign, free_clarity_session_at, is_free_clarity,
+    free_clarity_attribution
   )
   values (
     p_name, p_email, p_phone, p_role, 'clarity_session',
     '/free-startup-and-business-clarity-session', 'registered', 'pending',
-    '', '', '', '', p_session_at, true
+    '', coalesce(p_attribution->>'utm_source', ''), coalesce(p_attribution->>'utm_medium', ''),
+    coalesce(p_attribution->>'utm_campaign', ''), p_session_at, true,
+    jsonb_strip_nulls(p_attribution - array['utm_source', 'utm_medium', 'utm_campaign'])
   )
   on conflict (phone, free_clarity_session_at)
     where is_free_clarity and free_clarity_session_at is not null
@@ -82,9 +87,9 @@ as $$
   returning id::text;
 $$;
 
-revoke execute on function public.register_free_clarity_session(text, text, text, text, timestamptz)
+revoke execute on function public.register_free_clarity_session(text, text, text, text, timestamptz, jsonb)
   from public, anon, authenticated;
-grant execute on function public.register_free_clarity_session(text, text, text, text, timestamptz)
+grant execute on function public.register_free_clarity_session(text, text, text, text, timestamptz, jsonb)
   to service_role;
 
 notify pgrst, 'reload schema';

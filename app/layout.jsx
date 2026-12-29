@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import AttributionTracker from "@/src/components/AttributionTracker";
 import Script from "next/script";
 import MetaPixel from "./components/MetaPixel";
 import FreeAssessmentModal from "./components/FreeAssessmentModal";
@@ -39,6 +41,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         </Script>}
       </head>
       <body>
+        <Suspense fallback={null}>
+          <AttributionTracker />
+        </Suspense>
         {enableLiveTracking && <noscript>
           <iframe
             src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
