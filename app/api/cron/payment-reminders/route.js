@@ -1,3 +1,5 @@
+import { reconcilePayment } from "@/lib/paymentFulfillment";
+import { deliverMetaEvent, metaCapiConfigured } from "@/lib/metaConversions";
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { safelyRunEmail, sendPaymentReminder } from "@/lib/email";
@@ -34,6 +36,23 @@ export async function GET(request) {
   }
 
   try {
+    const { data: pending, error: pendingError } = await supabaseAdmin.from("payments")
+      .select("*").eq("fulfillment_pending", true).order("updated_at").limit(20);
+    if (pendingError) throw pendingError;
+    for (const payment of pending) {
+      try {
+        await reconcilePayment(payment);
+      } catch {
+        console.error("Payment needs reconciliation", payment.id);
+      }
+    }
+    if (process.env.PLATFORM_META_EVENTS === "true" && metaCapiConfigured()) {
+      const { data: events } = await supabaseAdmin.from("meta_conversion_events")
+        .select("event_id").eq("platform_event", true).lt("attempts", 5)
+        .neq("status", "sent").gt("created_at", new Date(Date.now() - 5 * 86400000).toISOString())
+        .order("created_at").limit(10);
+      await Promise.allSettled((events || []).map(event => deliverMetaEvent(event.event_id)));
+    }
     const cutoff = new Date(Date.now() - TWELVE_HOURS_MS).toISOString();
     const candidateQuery = () => supabaseAdmin
       .from("leads")
@@ -41,6 +60,8 @@ export async function GET(request) {
       .lte("created_at", cutoff)
       .neq("payment_status", "success")
       .neq("status", "paid")
+      .neq("status", "assessment_completed")
+      .neq("status", "refunded")
       .order("created_at", { ascending: false })
       .limit(CANDIDATE_LIMIT);
     let { data: candidates, error } = await candidateQuery().eq("is_free_clarity", false);

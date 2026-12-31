@@ -1,6 +1,6 @@
 # DreamAndScale
 
-DreamAndScale is a Next.js website for an independent business-clarity program.
+DreamAndScale provides live business clarity sessions, assessments, self-paced learning and mentorship.
 
 ## Tech Stack
 
@@ -29,6 +29,9 @@ npm run start
 
 - `/` - DreamAndScale homepage
 - `/clarity-session` - Live Business Clarity Session landing page
+- `/clarity-session-v2` - Alternate entry to the same paid session
+- `/free-startup-and-business-clarity-session` - Free weekly session
+- `/dashboard` - Learner login, programs and activity
 - `/full-program` - Self-paced core program
 - `/learn-with-mentorship` - Mentorship program
 - `/business-readiness-assessment` - Free assessment tool
@@ -46,19 +49,28 @@ Vercel will detect Next.js automatically and use:
 - Build command: `npm run build`
 - Output: Next.js default
 
-## Meta tracking reset
+## Customer platform rollout
 
-The Production layout still initializes the Meta Pixel using `NEXT_PUBLIC_META_PIXEL_ID`
-or the existing fallback ID. The app sends no browser tracking events and no
-Conversions API events during the reset. Keep the Meta dataset and access token
-in Vercel for the replacement setup. Google Analytics and Google Tag Manager
-still load in Production.
+Deploy the schema **before** deploying the new registration, assessment, checkout and dashboard routes. Test on a staging copy with Razorpay test keys and a dedicated Supabase project first.
 
-If the earlier Meta SQL setup is installed, run `database/pause_meta_event_queue.sql`
-to stop new Purchase events from entering the outbox. Existing event records
-are kept. Leave the Meta retry job disabled until the replacement configuration
-defines how to handle older queued events. Check Google Tag Manager separately
-for any Meta tags and publish any changes made there.
+1. Back up the database. Confirm the eight existing operational tables and the payment amount, currency and Razorpay reference columns are present. Check `database/review_app_schema.sql` for access by other clients. The platform migration enables RLS and revokes direct browser access on **all eight existing tables** and the new tables. Admin and learner routes use server credentials after their own checks.
+2. Apply `database/free_clarity_leads.sql`. Verify the existing email, WhatsApp, mentor, active viewer and Meta schemas. If missing, install `database/email_logs.sql`, `database/whatsapp_logs.sql`, `database/mentor_applications.sql`, `database/active_page_viewers.sql`, `database/meta_conversion_events.sql` and `database/meta_purchase_match_quality.sql`. Apply `database/pause_meta_event_queue.sql` to disable the legacy Purchase trigger. Then apply `database/customer_platform.sql`. It seeds four offerings with prices in paise, plus one introductory exercise per premium program. Reruns preserve catalog edits.
+3. Enable Supabase email sign-in and new signups. Configure SMTP and Auth rate limits. Include `{{ .Token }}` in the confirmation and magic link templates for new and returning users. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` before building. Keep `SUPABASE_SERVICE_ROLE_KEY` server-only. Configure production edge rate limits in addition to the per-instance API limits.
+4. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and a separate `RAZORPAY_WEBHOOK_SECRET`. Send `payment.captured`, `order.paid`, `payment.failed` and `refund.processed` to `/api/razorpay-webhook`. Verify capture is enabled. Configure a random `CRON_SECRET` of at least 32 characters. The daily Vercel job at `/api/cron/payment-reminders` also retries up to 20 pending fulfillments and 10 eligible conversion events. Monitor `payments.fulfillment_pending` and both notification logs. A full refund removes access unless another successful charge covers the registration.
+5. In a disposable test database, run `tests/customer_platform.sql` as postgres. It uses synthetic data and rolls back. Test the two guest paths, both premium purchases, interrupted checkout, webhook replay, refunds and sign-in at `/dashboard` with a second account to check isolation before enabling real payments.
+
+### Ongoing operations
+
+- Manage availability and checkout prices in `offerings`. Update public price copy and reminder prices when changing the catalog. Add approved program content to `learning_resources` with a unique position per program. Only published lessons are visible to active, unexpired enrollments. The starter exercises do not constitute the full curriculum.
+- The server calculates each session time and creates its `offering_sessions` row at first booking. You can pre-create the matching offering and start time to set capacity and an HTTPS meeting link. Pending paid bookings reserve capacity. Review abandoned reservations before closing or cancelling them. Record attendance by registration UUID in `attendance` as `attended`, `absent` or `cancelled`. Leave unknown attendance unset.
+- Existing leads, assessment messages, payments and Razorpay references remain intact. Run `database/review_customer_history.sql` for aggregate conflicts and a rollback-only purchase mapping template. Verify ownership, the exact capture, refund history and the original session independently before approving any mapping. Keep evidence and approvals in a restricted support record. Unmapped purchases stay outside the learner dashboard. Review legacy assessment formats before importing them.
+- For an email change, verify control of the original account and the new address through support and Supabase Auth. Check for conflicts, retain the same Auth UUID, and update the matching profile email in a reviewed transaction. If the customer lost access, require independent ownership evidence. Ambiguous accounts need manual review. Never transfer a purchase based only on a matching contact field.
+
+## Marketing measurement
+
+Google tags, Pixel initialization and campaign storage require the visitor’s measurement choice. The browser keeps the latest tagged campaign for 30 days. A registration and a later order hold separate snapshots. Review server-side retention, log access and deletion procedures before enabling production tracking. Changing the preference on the privacy page controls future capture.
+
+Server conversions are off by default. To enable them, check `claim_meta_conversion`, configure `META_DATASET_ID` or `NEXT_PUBLIC_META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN`, then set `PLATFORM_META_EVENTS=true` in production only. Keep the old SQL trigger disabled. Only new consented events marked `platform_event` are eligible for automatic retry. For GTM deduplication, map the free registration to Meta Lead with `registration_event_id`. Purchase is sent server-side after verified capture using `purchase_<razorpay_order_id>`. Check existing GTM tags for duplicates before enabling delivery.
 
 ## WhatsApp Payment Confirmation
 
@@ -129,13 +141,23 @@ Sunday. New registrations are linked to the session they booked, with one
 signup per mobile number per session. The Free Clarity admin view and CSV show
 the session date for these registrations.
 
-Reapply the leads migration to enable the registration event. After Supabase
-inserts a new booking, the form pushes `generate_lead` to `window.dataLayer`
+When measurement is allowed and Supabase inserts a new booking, the form pushes `generate_lead` to `window.dataLayer`
 with `lead_type: free_clarity_session` and a stable `registration_event_id`.
 Repeat bookings still show confirmation without pushing another event.
 To use this event in GTM, create a Custom Event trigger for `generate_lead`
 and filter on the `lead_type` data layer variable. The push itself sends
 no event to Meta.
+
+For Free Clarity ads, include these dynamic values in the Meta ad’s URL parameters
+alongside your existing UTMs:
+
+```text
+campaign_id={{campaign.id}}&adset_id={{adset.id}}&ad_id={{ad.id}}
+```
+
+The Free Clarity CSV includes each ID alongside the campaign label. Import the ID
+columns as text to preserve every digit, then match them to the corresponding
+IDs in your Meta spend report. An empty ID means it was unavailable.
 
 Create a Managed widget in the [Cloudflare Turnstile dashboard](https://dash.cloudflare.com/?to=/:account/turnstile).
 Allow the hostnames that serve the form, including `www.dreamandscale.com`.

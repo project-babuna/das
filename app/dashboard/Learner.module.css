@@ -1,0 +1,68 @@
+.main {
+  min-height: 78svh;
+  padding: clamp(118px, 13vw, 170px) var(--page-gutter) 88px;
+  background: linear-gradient(150deg, #f4f2e8, #f5f8f5);
+  color: var(--brand-deep);
+}
+.main h1 {
+  color: inherit;
+  font: 500 clamp(42px, 5vw, 72px)/1.05 Georgia, serif;
+  letter-spacing: -.045em;
+  margin: 12px 0 24px;
+}
+.main p, .code p { margin: 0; color: #485e56; line-height: 1.65; overflow-wrap: anywhere; }
+.main a, .code a, .links button, .logout {
+  color: var(--teal-dark);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.main button, .code button, .main summary { cursor: pointer; }
+.heading, .grid, .login { max-width: 1160px; margin: auto; }
+.heading, .links, .lesson { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.heading { margin-bottom: 18px; flex-wrap: wrap; }
+.grid, .login { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; align-items: start; }
+.login {
+  background: radial-gradient(circle at 5% 10%, #164d42, #082620 65%);
+  padding: clamp(26px, 5vw, 76px);
+  border-radius: 26px;
+  align-items: center;
+  gap: clamp(28px, 6vw, 88px);
+  color: white;
+}
+.login > div p { color: #e2ebe6; font-size: 18px; }
+.login > div .tag, .login em { color: #f0c66d; }
+.login > div .tag { text-transform: uppercase; font-weight: 750; font-size: 13px; letter-spacing: .14em; }
+.panel, .code {
+  background: #fffefa;
+  border: 1px solid #e1e5db;
+  border-radius: 18px;
+  box-shadow: 0 12px 36px #142b2110;
+  padding: clamp(22px, 3vw, 40px);
+  color: var(--brand-deep);
+  min-width: 0;
+}
+.code { display: grid; gap: 20px; }
+.code button { font-size: 16px; gap: 10px; }
+.code label { font-weight: 700; }
+.code input {
+  margin-top: 8px;
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  padding: 14px;
+  border-radius: 9px;
+  border: 1px solid #a5b3ad;
+}
+.links button, .logout, .lesson { border: 0; background: transparent; padding: 8px 0; font: inherit; }
+.panel h2 { display: flex; align-items: center; gap: 14px; margin: 0 0 20px; font: 500 28px/1.15 Georgia,serif; color: inherit; }
+.panel h2 svg { color: #986e15; flex-shrink: 0; }
+.panel h3 { margin: 0 0 6px; color: inherit; font-size: 19px; line-height: 1.35; }
+.panel article, .panel details { border-top: 1px solid #dee6df; padding: 16px 0; }
+.lesson { width: 100%; color: var(--teal); text-align: left; }
+.panel .text { white-space: pre-line; margin: 16px 0; }
+@media (max-width: 780px) {
+  .grid, .login { grid-template-columns: minmax(0, 1fr); }
+  .login { padding: 30px 18px 18px; }
+  .code { padding: 20px; }
+}

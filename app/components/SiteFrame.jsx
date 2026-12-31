@@ -12,6 +12,7 @@ const defaultNavItems = [
   { href: "/blog", label: "Insights" },
   { href: "/about", label: "About" },
   { href: "/#faq", label: "FAQ" },
+  { href: "/dashboard", label: "Login" },
 ];
 
 export default function SiteFrame({

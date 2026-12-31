@@ -1,13 +1,9 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import Razorpay from "razorpay";
-import {
-  safelyRunEmail,
-  sendPaymentSuccessEmail,
-} from "@/lib/email";
+import { recordPayment } from "@/lib/paymentFulfillment";
 import { safeCompareHex } from "@/lib/security";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { safelyRunWhatsApp, sendPaymentSuccessWhatsApp } from "@/lib/whatsapp";
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -49,78 +45,21 @@ export async function POST(request) {
     const razorpayPaymentId = paymentEntity?.id;
     const razorpayOrderId = paymentEntity?.order_id || orderEntity?.id || null;
 
-    if (!razorpayOrderId) {
-      return NextResponse.json({
-        success: true,
-        message: "Webhook received, but no order id found.",
-      });
+    if (eventType === "refund.processed") {
+      const paymentId = event.payload?.refund?.entity?.payment_id;
+      await recordPayment(await razorpay.payments.fetch(paymentId));
     }
 
     if (eventType === "payment.captured" || eventType === "order.paid") {
-      const { data: payment, error: paymentLookupError } = await supabaseAdmin
-        .from("payments")
-        .select("id, lead_id, program_id, razorpay_order_id, expected_amount, expected_currency, status")
-        .eq("razorpay_order_id", razorpayOrderId)
-        .single();
-      if (paymentLookupError) throw paymentLookupError;
-
-      // A signed webhook authenticates the sender; the fetch confirms the current captured state.
-      const capturedPayment = razorpayPaymentId
+      const entity = razorpayPaymentId
         ? await razorpay.payments.fetch(razorpayPaymentId)
-        : null;
-      const paidOrder = !capturedPayment
-        ? await razorpay.orders.fetch(razorpayOrderId)
-        : null;
-      const paidAmount = capturedPayment?.amount ?? paidOrder?.amount_paid;
-      const paidCurrency = capturedPayment?.currency ?? paidOrder?.currency;
-      const eventOrderId = capturedPayment?.order_id ?? paidOrder?.id;
-      const isVerifiedEvent =
-        payment &&
-        (capturedPayment?.status === "captured" || paidOrder?.status === "paid") &&
-        eventOrderId === payment.razorpay_order_id &&
-        paidAmount === payment.expected_amount &&
-        paidCurrency === payment.expected_currency;
-
-      if (isVerifiedEvent) {
-        const { data: updatedPayment, error: paymentUpdateError } = await supabaseAdmin
-          .from("payments")
-          .update({
-            status: "success",
-            razorpay_payment_id: razorpayPaymentId || null,
-            amount: paidAmount,
-            currency: paidCurrency,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("razorpay_order_id", razorpayOrderId)
-          .select()
-          .single();
-        if (paymentUpdateError) throw paymentUpdateError;
-
-        if (updatedPayment?.lead_id) {
-          await supabaseAdmin
-            .from("leads")
-            .update({
-              status: "paid",
-              payment_status: "success",
-            })
-            .eq("id", updatedPayment.lead_id);
-        }
-
-        await Promise.all([
-          safelyRunEmail(
-            () => sendPaymentSuccessEmail(updatedPayment),
-            "Webhook payment confirmation"
-          ),
-          safelyRunWhatsApp(
-            () => sendPaymentSuccessWhatsApp(updatedPayment),
-            "Webhook payment confirmation"
-          ),
-        ]);
-      }
+        : (await razorpay.orders.fetchPayments(razorpayOrderId)).items.find(item => item.status === "captured");
+      if (!entity || entity.order_id !== razorpayOrderId) throw new Error("Missing captured payment");
+      await recordPayment(entity);
     }
 
     if (eventType === "payment.failed") {
-      const { data: failedPayment } = await supabaseAdmin
+      const { data: failedPayment, error: failureError } = await supabaseAdmin
         .from("payments")
         .update({
           status: "failed",
@@ -130,16 +69,18 @@ export async function POST(request) {
           updated_at: new Date().toISOString(),
         })
         .eq("razorpay_order_id", razorpayOrderId)
-        .neq("status", "success")
+        .in("status", ["created", "failed"])
         .select()
         .maybeSingle();
 
+      if (failureError) throw failureError;
       if (failedPayment?.lead_id) {
-        await supabaseAdmin
+        const { error } = await supabaseAdmin
           .from("leads")
           .update({ payment_status: "failed" })
           .eq("id", failedPayment.lead_id)
-          .neq("payment_status", "success");
+          .in("payment_status", ["pending", "failed"]);
+        if (error) throw error;
       }
 
     }

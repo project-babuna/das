@@ -24,7 +24,7 @@ function cleanString(value, maxLength) {
 }
 
 function cleanPhone(value) {
-  return cleanString(value, 20).replace(/\D/g, "").slice(0, 10);
+  return cleanString(value, 20).replace(/[ ()-]/g, "").replace(/^\+91/, "");
 }
 
 function validationError() {
@@ -167,21 +167,12 @@ export async function POST(request) {
       );
     }
 
-    const { data, error } = await supabaseAdmin
-      .from("leads")
-      .insert({
-        name,
-        email,
-        phone,
-        role,
-        interest: "clarity_session",
-        message: buildAssessmentMessage({ report, answers }),
-        source_page,
-        status: "assessment_completed",
-        payment_status: "pending",
-      })
-      .select()
-      .single();
+    const { data, error } = await supabaseAdmin.rpc("record_assessment", {
+      p_lead: { name, email: email.toLowerCase(), phone, role, source_page,
+        message: buildAssessmentMessage({ report, answers }) },
+      p_answers: answers,
+      p_report: report,
+    });
 
     if (error) {
       console.error("Assessment lead insert error:", error);
@@ -193,7 +184,7 @@ export async function POST(request) {
 
     return NextResponse.json({
       success: true,
-      lead_id: data?.id,
+      lead_id: data,
       report,
     });
   } catch (error) {

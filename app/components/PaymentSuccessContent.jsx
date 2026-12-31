@@ -6,6 +6,7 @@ const genericMessage =
   "We could not verify this payment confirmation link. If your payment was successful, your registration will be verified and session details will be shared on WhatsApp/email.";
 
 export default function PaymentSuccessContent({ orderId }) {
+  const [startsAt, setStartsAt] = useState(null);
   const [status, setStatus] = useState(orderId ? "loading" : "unverified");
 
   useEffect(() => {
@@ -27,6 +28,11 @@ export default function PaymentSuccessContent({ orderId }) {
         }
 
         if (response.ok && data.success && data.paid) {
+          if (["full_program", "mentorship"].includes(data.payment.program_id)) {
+            window.location.replace("/dashboard");
+            return;
+          }
+          setStartsAt(data.sessionStartsAt);
           setStatus("paid");
         } else if (response.ok && data.success && attempt < 11) {
           setStatus("loading");
@@ -67,6 +73,9 @@ export default function PaymentSuccessContent({ orderId }) {
             Your payment is successful and your seat for the DreamAndScale Clarity Session is
             confirmed.
           </p>
+          {startsAt && <p>{new Date(startsAt).toLocaleString("en-IN", {
+            dateStyle: "full", timeStyle: "short", timeZone: "Asia/Kolkata",
+          })} IST</p>}
           <p>Session details will be shared on WhatsApp/email.</p>
         </>
       ) : (

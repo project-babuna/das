@@ -1,5 +1,8 @@
 "use client";
 
+import EmailCode from "./EmailCode";
+import { learnerAuth, learnerHeaders } from "@/lib/learnerClient";
+import { captureAttribution } from "@/src/lib/marketing-attribution";
 import Script from "next/script";
 import { useEffect, useState } from "react";
 import { PROGRAMS } from "../../lib/programs";
@@ -67,7 +70,28 @@ export function RegistrationCheckout({ initialProgramKey = "clarity_session" }) 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notice, setNotice] = useState(null);
 
-  const selectedProgram = getProgramOption(selectedProgramKey);
+  const [identity, setIdentity] = useState(null);
+  const [verify, setVerify] = useState(false);
+  const [catalog, setCatalog] = useState([]);
+  const product = getProgramOption(selectedProgramKey);
+  const premium = product.key !== "clarity_session";
+  const offer = catalog.find(item => item.id === product.key);
+  const selectedProgram = offer ? {
+    ...product, title: offer.title, amount: offer.amount / 100,
+    price: new Intl.NumberFormat("en-IN", { style: "currency", currency: offer.currency, minimumFractionDigits: 0 }).format(offer.amount / 100),
+  } : product;
+
+  useEffect(() => {
+    fetch("/api/offerings").then(response => response.json())
+      .then(data => setCatalog(data.offerings || [])).catch(() => setCatalog([]));
+    if (!premium || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
+    learnerAuth().getSession().then(({ data }) => {
+      if (data.session) {
+        setIdentity(data.session.user);
+        setForm(current => ({ ...current, email: current.email || data.session.user.email }));
+      }
+    });
+  }, [premium]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -106,30 +130,17 @@ export function RegistrationCheckout({ initialProgramKey = "clarity_session" }) 
     return null;
   };
 
-  const getUtmFields = () => {
-    if (typeof window === "undefined") {
-      return {};
-    }
-
-    const params = new URLSearchParams(window.location.search);
-
-    return {
-      source_page: window.location.pathname,
-      utm_source: params.get("utm_source") || undefined,
-      utm_medium: params.get("utm_medium") || undefined,
-      utm_campaign: params.get("utm_campaign") || undefined,
-    };
-  };
-
   const postJson = async (url, payload) => {
     const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...(premium ? await learnerHeaders() : {}),
       },
       body: JSON.stringify(payload),
     });
     const data = await response.json();
+    if (response.status === 401) setIdentity(null);
 
     if (!response.ok || !data.success) {
       throw new Error(data.message || "Request failed.");
@@ -172,20 +183,24 @@ export function RegistrationCheckout({ initialProgramKey = "clarity_session" }) 
           color: "#2563eb",
         },
         retry: {
-          enabled: true,
-          max_count: 2,
+          enabled: false,
         },
         remember_customer: true,
         handler: async (response) => {
           try {
             const verification = await verifyPayment(response);
             resolve(verification);
-          } catch (error) {
-            reject(error);
+          } catch {
+            // The capture webhook can still confirm an interrupted verification request.
+            resolve({ order_id: order.id });
           }
         },
         modal: {
-          ondismiss: () => {
+          ondismiss: async () => {
+            await fetch("/api/create-order", {
+              method: "PATCH", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ order_id: order.id, lead_id: lead.id }), keepalive: true,
+            }).catch(() => {});
             reject(new Error("Payment window closed before completion."));
           },
         },
@@ -212,18 +227,28 @@ export function RegistrationCheckout({ initialProgramKey = "clarity_session" }) 
       return;
     }
 
+    if (premium && identity?.email?.toLowerCase() !== form.email.trim().toLowerCase()) {
+      setVerify(true);
+      return;
+    }
     setIsSubmitting(true);
     let paymentStarted = false;
 
     try {
+      const attribution = captureAttribution();
+      const referrer = document.referrer && new URL(document.referrer);
+      const source_page = referrer?.origin === window.location.origin ? referrer.pathname : window.location.pathname;
       const registration = await postJson("/api/register", {
         ...form,
         interest: selectedProgram.key,
-        ...getUtmFields(),
+        source_page, attribution,
       });
 
       const { order } = await postJson("/api/create-order", {
         lead_id: registration.lead.id,
+        quoted_amount: offer?.amount ?? selectedProgram.amount * 100,
+        quoted_currency: offer?.currency || "INR",
+        attribution,
         event_source_url: window.location.href,
         referrer_url: document.referrer || null,
       });
@@ -232,7 +257,7 @@ export function RegistrationCheckout({ initialProgramKey = "clarity_session" }) 
       const verification = await openRazorpay({ lead: registration.lead, order });
 
       setForm(initialForm);
-      window.location.assign(`/payment-success?order_id=${verification.order_id}`);
+      window.location.assign(`/payment-success?order_id=${encodeURIComponent(verification.order_id)}`);
     } catch (error) {
       if (paymentStarted && error.message !== "Payment window closed before completion.") {
         window.location.assign(`/payment-failed?program=${selectedProgram.key}`);
@@ -271,6 +296,10 @@ export function RegistrationCheckout({ initialProgramKey = "clarity_session" }) 
             </div>
           </div>
 
+          {verify ? (
+            <EmailCode email={form.email.trim().toLowerCase()} onEdit={() => setVerify(false)}
+              onVerified={user => { setIdentity(user); setVerify(false); }} />
+          ) : (
           <form className="registration-form" onSubmit={handleSubmit}>
             <input
               aria-hidden="true"
@@ -385,21 +414,23 @@ export function RegistrationCheckout({ initialProgramKey = "clarity_session" }) 
             <button
               className="btn registration-submit registration-submit-blue"
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || offer?.available === false}
               data-meta-event="InitiateCheckout"
               data-meta-content-name={selectedProgram.title}
               data-meta-content-category="Registration"
               data-meta-value={selectedProgram.amount}
               data-meta-currency="INR"
             >
-              {isSubmitting ? "Authenticating..." : `Register & Pay ${selectedProgram.price}`}
+              {isSubmitting ? "Preparing checkout…" : offer?.available === false ? "Enrollment closed" :
+                premium && identity?.email?.toLowerCase() !== form.email.trim().toLowerCase()
+                  ? "Verify email to continue" : `Register & Pay ${selectedProgram.price}`}
             </button>
 
             <p className="registration-payment-note registration-form-full">
-              Payment confirmation and receipt will be sent by email. Session details will be
-              shared on WhatsApp and email.
+              {premium ? "After payment, open My learning with this email to access your program."
+                : "We’ll email your receipt and share session details by WhatsApp or email."}
             </p>
-          </form>
+          </form>)}
         </div>
       </section>
     </>

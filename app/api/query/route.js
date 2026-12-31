@@ -57,7 +57,7 @@ async function insertQuery(payload) {
       source_page: payload.source_page || null,
       status: "new",
     })
-    .select()
+    .select("id")
     .single();
 
   if (!queryWithCategory.error) {
@@ -74,7 +74,7 @@ async function insertQuery(payload) {
       source_page: payload.source_page || null,
       status: "new",
     })
-    .select()
+    .select("id")
     .single();
 }
 

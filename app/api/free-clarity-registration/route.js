@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { queueConversion } from "@/lib/platformConversions";
 import { isIP } from "node:net";
 import { campaignFields } from "@/src/lib/marketing-attribution";
 import { getFreeClaritySession } from "@/app/free-startup-and-business-clarity-session/session";
@@ -75,28 +76,33 @@ export async function POST(request) {
 
   try {
     if (!await verifyCaptcha(token, secret, new URL(request.url).hostname)) return reply(403);
-    const attribution = campaignFields(body.attribution);
+    const consent = request.cookies.get("das_marketing")?.value === "yes";
+    const attribution = consent ? campaignFields(body.attribution) : {};
     const capturedAt = body.attribution?.captured_at;
-    if (typeof capturedAt === "string" && capturedAt.length === 24 && Number.isFinite(Date.parse(capturedAt))) {
+    if (consent && typeof capturedAt === "string" && capturedAt.length === 24 && Number.isFinite(Date.parse(capturedAt))) {
       attribution.captured_at = new Date(capturedAt).toISOString();
     }
-    const { data: registrationId, error } = await supabaseAdmin.rpc("register_free_clarity_session", {
-      p_phone: "+91" + phone,
-      p_name: name,
-      p_email: email,
-      p_role: profession,
-      p_session_at: session.startsAt,
+    const { data: registrationId, error } = await supabaseAdmin.rpc("book_offering", {
+      p_offering: "free_clarity_session",
+      p_start: session.startsAt,
+      p_contact: { phone: "+91" + phone, name, email, role: profession },
+      p_auth: null,
       p_attribution: {
         ...attribution,
-        meta_fbp: metaCookie(request, "_fbp"),
-        meta_fbc: metaCookie(request, "_fbc"),
-        client_user_agent: request.headers.get("user-agent")?.slice(0, 1000),
-        client_ip_address: isIP(clientIp) ? clientIp : null,
+        source_page: "/free-startup-and-business-clarity-session",
+        ...(consent && {
+          marketing_consent_at: new Date().toISOString(),
+          meta_fbp: metaCookie(request, "_fbp"),
+          meta_fbc: metaCookie(request, "_fbc"),
+          client_user_agent: request.headers.get("user-agent")?.slice(0, 1000),
+          client_ip_address: isIP(clientIp) ? clientIp : null,
+        }),
       },
     });
     if (error) return reply(503);
 
     const created = typeof registrationId === "string" && registrationId.length > 0;
+    if (created && consent) await queueConversion("Lead", { id: registrationId });
     return NextResponse.json({
       success: true,
       created,

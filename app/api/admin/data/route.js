@@ -3,6 +3,7 @@ import { getAdminSession } from "@/lib/adminAuth";
 import { cloudinary, isCloudinaryConfigured } from "@/lib/cloudinary";
 import { isMissingFreeClarityColumn } from "@/lib/freeClarityStorage";
 import { isSupabaseConfigured, supabaseAdmin } from "@/lib/supabaseAdmin";
+import { metaAdIds } from "@/src/lib/marketing-attribution";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,10 @@ const resources = {
       ["created_at", "Registered At"],
       ["session_at", "Session Starts At"],
       ["verified_at", "Mobile Verified At"],
+      ["utm_campaign", "UTM Campaign"],
+      ["campaign_id", "Meta Campaign ID"],
+      ["adset_id", "Meta Ad Set ID"],
+      ["ad_id", "Meta Ad ID"],
     ],
   },
   leads: {
@@ -274,6 +279,8 @@ function sanitizeRow(resource, row) {
       created_at: row.created_at,
       session_at: row.free_clarity_session_at,
       verified_at: row.free_clarity_verified_at ?? row.verified_at,
+      utm_campaign: row.utm_campaign,
+      ...metaAdIds(row.free_clarity_attribution),
     };
   }
 
