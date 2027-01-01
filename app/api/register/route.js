@@ -79,8 +79,7 @@ export async function POST(request) {
       p_start: premium ? null : getClaritySession().dateTime,
       p_contact: { name, email, phone, role, message, source_page },
       p_auth: auth?.id ?? null,
-      p_attribution: request.cookies.get("das_marketing")?.value === "yes"
-        ? { ...campaignFields(body.attribution ?? body), source_page } : { source_page },
+      p_attribution: { ...campaignFields(body.attribution ?? body), source_page },
     });
 
     if (error) {

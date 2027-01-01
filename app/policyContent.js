@@ -1,7 +1,7 @@
 export const policyPages = {
   "privacy-policy": {
     title: "Privacy Policy",
-    updated: "Last updated: December 31, 2026",
+    updated: "Last updated: January 1, 2027",
     intro:
       "This Privacy Policy explains how DreamAndScale collects, uses, and protects information when you visit our website, book a session, or contact us about our programs.",
     sections: [
@@ -11,7 +11,7 @@ export const policyPages = {
           "We may collect information you choose to share with us, such as your name, email address, phone number, questions, session booking details, and program interest.",
           "We may also collect basic technical information such as device type, browser, pages visited, and general usage patterns to improve the website experience.",
           "On selected program pages, we use an anonymous browser cookie to estimate how many browsers are active on that page. Activity records older than one day are periodically deleted. The displayed estimated activity figure also includes a clearly labeled simulated baseline.",
-          "If you allow measurement, we use Google and Meta tools to measure visits, free registrations and purchases. We may store campaign details, Meta cookie values (_fbp and _fbc), browser information, IP address and the referring page with your registration or order. Campaign details in browser storage expire after 30 days. Contact details used for matching are hashed before we send them to Meta. Use Privacy choices on this page to change your preference for future activity.",
+          "We use Google and Meta tools on public pages to measure visits, free registrations and purchases. These tools may use cookies and browser identifiers. We may store campaign details, Meta cookie values (_fbp and _fbc), browser information, IP address and the referring page with your registration or order. Campaign details in browser storage expire after 30 days. We hash contact details before sending them to Meta for matching.",
           "We use Supabase to verify email sign-ins and maintain your account, bookings, assessment history, course access and progress. We also use your IP address to limit abusive requests.",
         ],
       },

@@ -76,10 +76,10 @@ export async function POST(request) {
 
   try {
     if (!await verifyCaptcha(token, secret, new URL(request.url).hostname)) return reply(403);
-    const consent = request.cookies.get("das_marketing")?.value === "yes";
-    const attribution = consent ? campaignFields(body.attribution) : {};
+    const liveTracking = process.env.VERCEL_ENV === "production";
+    const attribution = campaignFields(body.attribution);
     const capturedAt = body.attribution?.captured_at;
-    if (consent && typeof capturedAt === "string" && capturedAt.length === 24 && Number.isFinite(Date.parse(capturedAt))) {
+    if (typeof capturedAt === "string" && capturedAt.length === 24 && Number.isFinite(Date.parse(capturedAt))) {
       attribution.captured_at = new Date(capturedAt).toISOString();
     }
     const { data: registrationId, error } = await supabaseAdmin.rpc("book_offering", {
@@ -90,8 +90,8 @@ export async function POST(request) {
       p_attribution: {
         ...attribution,
         source_page: "/free-startup-and-business-clarity-session",
-        ...(consent && {
-          marketing_consent_at: new Date().toISOString(),
+        ...(liveTracking && {
+          marketing_measurement_at: new Date().toISOString(),
           meta_fbp: metaCookie(request, "_fbp"),
           meta_fbc: metaCookie(request, "_fbc"),
           client_user_agent: request.headers.get("user-agent")?.slice(0, 1000),
@@ -102,7 +102,7 @@ export async function POST(request) {
     if (error) return reply(503);
 
     const created = typeof registrationId === "string" && registrationId.length > 0;
-    if (created && consent) await queueConversion("Lead", { id: registrationId });
+    if (created && liveTracking) await queueConversion("Lead", { id: registrationId });
     return NextResponse.json({
       success: true,
       created,

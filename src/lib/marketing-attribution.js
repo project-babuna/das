@@ -27,11 +27,7 @@ export function campaignFields(input) {
   return fields;
 }
 
-export function marketingAllowed() {
-  return typeof document !== "undefined" && document.cookie.split("; ").includes("das_marketing=yes");
-}
-
-export function clearAttribution() {
+function clearAttribution() {
   unsavedCapture = undefined;
   try {
     window.localStorage.removeItem(STORAGE_KEY);
@@ -41,7 +37,7 @@ export function clearAttribution() {
 }
 
 export function getAttribution() {
-  if (!marketingAllowed()) return {};
+  if (typeof window === "undefined") return {};
   if (unsavedCapture) return unsavedCapture;
   try {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "null");
@@ -54,7 +50,7 @@ export function getAttribution() {
 }
 
 export function captureAttribution() {
-  if (!marketingAllowed()) return {};
+  if (typeof window === "undefined") return {};
   const previous = getAttribution();
   const incoming = campaignFields(Object.fromEntries(new URLSearchParams(window.location.search)));
   if (!Object.keys(incoming).length) return previous;

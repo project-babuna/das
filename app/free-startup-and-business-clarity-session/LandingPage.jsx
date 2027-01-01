@@ -8,7 +8,7 @@ import { ArrowRight, CalendarDays, Clock, Radio, Check, Lightbulb, Wallet, Users
 import { whatsappIconPath } from "../components/SocialLinks";
 import { absoluteUrl } from "@/lib/seo";
 import { FREE_CLARITY_CAPTCHA_ACTION } from "@/lib/freeClarityCaptcha";
-import { captureAttribution, marketingAllowed } from "@/src/lib/marketing-attribution";
+import { captureAttribution } from "@/src/lib/marketing-attribution";
 import { getFreeClaritySession, sessionFormat } from "./session";
 
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
@@ -184,7 +184,7 @@ function Registration({ session, saved, onSaved, onScheduleChange }) {
       const result = response.status === 204 ? { success: true } : await response.json().catch(() => null);
       if (response.ok && result?.success) {
         onSaved(session);
-        if (result.created === true && result.metaEventId && marketingAllowed()) {
+        if (result.created === true && result.metaEventId) {
           window.dataLayer = window.dataLayer || [];
           window.dataLayer.push({
             event: "generate_lead",

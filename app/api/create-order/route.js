@@ -96,7 +96,7 @@ export async function POST(request) {
         order: { id: previous.razorpay_order_id, amount, currency, key_id: process.env.RAZORPAY_KEY_ID },
       });
     }
-    const consent = request.cookies.get("das_marketing")?.value === "yes";
+    const liveTracking = process.env.VERCEL_ENV === "production";
     const clientUserAgent = request.headers.get("user-agent")?.slice(0, 1000) || null;
     const requestOrigin = new URL(request.url).origin;
     const eventSourceUrl = cleanTrackingUrl(
@@ -118,12 +118,15 @@ export async function POST(request) {
     const { error: insertError } = await supabaseAdmin.from("payments").insert({
       lead_id,
       registration_id: booking.id,
-      ...(consent && {
-        attribution: { ...campaignFields(body.attribution), source_page: booking.attribution.source_page,
-          marketing_consent_at: new Date().toISOString() },
+      ...(liveTracking && {
+        attribution: {
+          ...campaignFields(body.attribution),
+          source_page: booking.attribution?.source_page,
+          marketing_measurement_at: new Date().toISOString(),
+        },
         meta_fbp: request.cookies.get("_fbp")?.value?.slice(0, 200) || null,
         meta_fbc: request.cookies.get("_fbc")?.value?.slice(0, 200) || null,
-        meta_deployment_environment: process.env.VERCEL_ENV || "development",
+        meta_deployment_environment: "production",
         meta_client_ip: isIP(clientIp) ? clientIp : null,
         meta_client_user_agent: clientUserAgent,
         meta_event_source_url: eventSourceUrl,

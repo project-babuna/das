@@ -68,9 +68,9 @@ Deploy the schema **before** deploying the new registration, assessment, checkou
 
 ## Marketing measurement
 
-Google tags, Pixel initialization and campaign storage require the visitor’s measurement choice. The browser keeps the latest tagged campaign for 30 days. A registration and a later order hold separate snapshots. Review server-side retention, log access and deletion procedures before enabling production tracking. Changing the preference on the privacy page controls future capture.
+Google tags and the Meta Pixel load on public pages in production. The browser keeps the latest tagged campaign for 30 days. A registration and a later order hold separate snapshots. Review server-side retention, log access and deletion procedures before enabling production tracking.
 
-Server conversions are off by default. To enable them, check `claim_meta_conversion`, configure `META_DATASET_ID` or `NEXT_PUBLIC_META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN`, then set `PLATFORM_META_EVENTS=true` in production only. Keep the old SQL trigger disabled. Only new consented events marked `platform_event` are eligible for automatic retry. For GTM deduplication, map the free registration to Meta Lead with `registration_event_id`. Purchase is sent server-side after verified capture using `purchase_<razorpay_order_id>`. Check existing GTM tags for duplicates before enabling delivery.
+Server conversions are off by default. To enable them, check `claim_meta_conversion`, configure `META_DATASET_ID` or `NEXT_PUBLIC_META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN`, then set `PLATFORM_META_EVENTS=true` in production only. Keep the old SQL trigger disabled. Only events marked `platform_event` are eligible for automatic retry. For GTM deduplication, map the free registration to Meta Lead with `registration_event_id`. Purchase is sent server-side after verified capture using `purchase_<razorpay_order_id>`. Check existing GTM tags for duplicates before enabling delivery.
 
 ## WhatsApp Payment Confirmation
 
@@ -141,7 +141,7 @@ Sunday. New registrations are linked to the session they booked, with one
 signup per mobile number per session. The Free Clarity admin view and CSV show
 the session date for these registrations.
 
-When measurement is allowed and Supabase inserts a new booking, the form pushes `generate_lead` to `window.dataLayer`
+When Supabase inserts a new booking, the form pushes `generate_lead` to `window.dataLayer`
 with `lead_type: free_clarity_session` and a stable `registration_event_id`.
 Repeat bookings still show confirmation without pushing another event.
 To use this event in GTM, create a Custom Event trigger for `generate_lead`
