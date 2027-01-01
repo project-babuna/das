@@ -32,7 +32,7 @@ export default function Marketing({ enableLiveTracking }) {
   if (choice === null || path.startsWith("/admin") || path === "/dashboard") return null;
   return <>
     {(!choice || editing) && <aside className={styles.banner} aria-label="Privacy choices">
-      <p>Allow DreamAndScale, Google and Meta to measure visits, registrations and purchases using cookies and advertising identifiers? <a href="/privacy-policy">Privacy policy</a></p>
+      <p>Help us improve our platform and tailor relevant updates by allowing the use of cookies. <a href="/privacy-policy">Privacy policy</a></p>
       <div><button onClick={() => choose("no")}>Decline</button>
       <button onClick={() => choose("yes")}>Allow measurement</button></div>
     </aside>}
