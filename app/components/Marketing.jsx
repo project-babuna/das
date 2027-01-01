@@ -33,8 +33,8 @@ export default function Marketing({ enableLiveTracking }) {
   return <>
     {(!choice || editing) && <aside className={styles.banner} aria-label="Privacy choices">
       <p>Help us improve our platform and tailor relevant updates by allowing the use of cookies. <a href="/privacy-policy">Privacy policy</a></p>
-      <div><button onClick={() => choose("no")}>Decline</button>
-      <button onClick={() => choose("yes")}>Allow measurement</button></div>
+      <div><button onClick={() => choose("no")}>Decline cookies</button>
+      <button onClick={() => choose("yes")}>Allow cookies</button></div>
     </aside>}
     {path === "/privacy-policy" && choice && !editing && <button className={styles.settings} onClick={() => setEditing(true)}>Privacy choices</button>}
     {choice === "yes" && <>
