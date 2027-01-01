@@ -85,12 +85,27 @@ export function RegistrationCheckout({ initialProgramKey = "clarity_session" }) 
     fetch("/api/offerings").then(response => response.json())
       .then(data => setCatalog(data.offerings || [])).catch(() => setCatalog([]));
     if (!premium || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
-    learnerAuth().getSession().then(({ data }) => {
+    let active = true;
+    learnerAuth().getSession().then(async ({ data }) => {
+      if (!active) return;
       if (data.session) {
         setIdentity(data.session.user);
         setForm(current => ({ ...current, email: current.email || data.session.user.email }));
+        if (new URLSearchParams(window.location.search).get("resume") !== "1") return;
+        const response = await fetch("/api/learner", {
+          method: "POST", headers: { ...await learnerHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ profileOnly: true }),
+        });
+        if (!response.ok) return;
+        const { profile } = await response.json();
+        if (!active || profile?.email !== data.session.user.email) return;
+        setForm(current => ({
+          ...current, name: current.name || profile.name || "",
+          phone: current.phone || profile.phone?.replace(/^\+91/, "") || "",
+        }));
       }
-    });
+    }).catch(() => { /* The registration form remains available for manual entry. */ });
+    return () => { active = false; };
   }, [premium]);
 
   useEffect(() => {

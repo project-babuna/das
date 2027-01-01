@@ -1,4 +1,3 @@
-import SiteFrame from "../components/SiteFrame";
 import Learner from "./Learner";
 
 export const metadata = {
@@ -7,5 +6,5 @@ export const metadata = {
 };
 
 export default function Dashboard() {
-  return <SiteFrame hideCta><Learner /></SiteFrame>;
+  return <Learner />;
 }

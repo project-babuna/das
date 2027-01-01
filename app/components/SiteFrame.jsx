@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import BrandLogo from "./BrandLogo";
 import SiteFooter from "./SiteFooter";
+import LearnerAccount from "./LearnerAccount";
+import styles from "./LearnerAccount.module.css";
 
 const defaultNavItems = [
   { href: "/", label: "Home" },
@@ -12,7 +14,6 @@ const defaultNavItems = [
   { href: "/blog", label: "Insights" },
   { href: "/about", label: "About" },
   { href: "/#faq", label: "FAQ" },
-  { href: "/dashboard", label: "Login" },
 ];
 
 export default function SiteFrame({
@@ -21,6 +22,7 @@ export default function SiteFrame({
   ctaLabel = "Start with Clarity",
   hideCta = false,
   navItems = defaultNavItems,
+  profile,
 }) {
   const [navOpen, setNavOpen] = useState(false);
   const pathname = usePathname();
@@ -52,7 +54,8 @@ export default function SiteFrame({
 
   return (
     <>
-      <header className="site-header course-header">
+      <header className={["site-header", "course-header", navItems === defaultNavItems && styles.header,
+        hideCta && navItems === defaultNavItems && styles.compact, pathname === "/dashboard" && styles.dashboard].filter(Boolean).join(" ")}>
         <a className="brand" href="/" aria-label="DreamAndScale home" onClick={closeNav}>
           <BrandLogo tone="light" />
         </a>
@@ -79,6 +82,7 @@ export default function SiteFrame({
           {!hideCta && <a className="mobile-nav-cta" href={ctaHref} onClick={closeNav} data-meta-event={headerMetaEvent} data-meta-content-name={ctaLabel} data-meta-content-category="Header CTA">{ctaLabel}</a>}
         </nav>
 
+        {navItems === defaultNavItems && <LearnerAccount profile={profile} closeNav={closeNav} />}
         {!hideCta ? (
           <a
             className="header-cta"

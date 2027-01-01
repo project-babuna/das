@@ -26,7 +26,9 @@ export async function POST(request) {
       p_auth: auth.id, p_email: auth.email, p_name: "", p_phone: null,
     });
     if (error || !id) return reply({ message: "We couldn’t link this account. Contact hello@dreamandscale.com for help." }, 409);
-    const { resourceId, complete } = await request.json();
+    const { resourceId, complete, profileOnly } = await request.json();
+    const getProfile = () => rows(supabaseAdmin.from("users").select("name,email,phone").eq("id", id).single());
+    if (profileOnly === true) return reply({ profile: await getProfile() });
     const enrollments = await rows(supabaseAdmin.from("enrollments")
       .select("offering_id,activated_at,expires_at,offerings(title)")
       .eq("user_id", id).eq("status", "active")
@@ -45,9 +47,9 @@ export async function POST(request) {
       return reply({ lesson });
     }
     const [profile, registrations, assessments, lessons, progress] = await Promise.all([
-      rows(supabaseAdmin.from("users").select("name,email,phone").eq("id", id).single()),
+      getProfile(),
       rows(supabaseAdmin.from("registrations")
-        .select("id,status,offering_id,offerings(title),offering_sessions(starts_at,status,meeting_url),attendance(status),payments(amount,currency,status,created_at,refunded_amount,checkout_closed_at)")
+        .select("id,status,offering_id,offerings(title,amount,currency,available),offering_sessions(starts_at,status,meeting_url),attendance(status),payments(amount,currency,status,created_at,refunded_amount,checkout_closed_at)")
         .eq("user_id", id).order("created_at", { ascending: false })),
       rows(supabaseAdmin.from("assessments").select("id,report,completed_at").eq("user_id", id)
         .order("completed_at", { ascending: false })),
